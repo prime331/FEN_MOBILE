@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solar Farm Simulator v4</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#07090f;--bg2:#0d1117;--bg3:#161b22;--border:#21262d;--amber:#f59e0b;--amber2:#d97706;--green:#22c55e;--red:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;--text:#e2e8f0;--dim:#64748b}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(245,158,11,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.screen{position:fixed;inset:0;z-index:1;display:none;flex-direction:column}
+#screen-menu{align-items:center;justify-content:center;background:var(--bg)}
+#screen-scenarios{overflow-y:auto}
+#screen-tutorial{overflow-y:auto}
+#screen-game{height:100vh}
+#screen-end{align-items:center;justify-content:center;background:var(--bg)}
+/* МЕНЮ */
+.menu-wrap{text-align:center;padding:40px 20px}
+.menu-title{font-family:'Orbitron',sans-serif;font-size:2.8rem;font-weight:900;color:var(--amber);animation:sunpulse 2s ease-in-out infinite;margin-bottom:8px}
+.menu-sub{color:var(--dim);margin-bottom:40px;font-size:.9rem}
+@keyframes sunpulse{0%,100%{text-shadow:0 0 20px rgba(245,158,11,.4)}50%{text-shadow:0 0 50px rgba(245,158,11,.9)}}
+.menu-btns{display:flex;flex-direction:column;gap:14px;align-items:center}
+.btn-menu{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;padding:14px 48px;border:2px solid var(--amber);border-radius:4px;background:transparent;color:var(--amber);cursor:pointer;letter-spacing:2px;transition:all .2s;min-width:260px}
+.btn-menu:hover{background:var(--amber);color:#000}
+/* СЦЕНАРИИ */
+.scen-header{padding:20px 30px;font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--amber);display:flex;align-items:center;gap:20px;border-bottom:1px solid var(--border);flex-shrink:0}
+#scen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:20px 30px;overflow-y:auto}
+.scen-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;cursor:pointer;transition:all .2s;text-align:center}
+.scen-card:hover{border-color:var(--amber);transform:translateY(-2px)}
+.scen-num{font-family:'Orbitron',sans-serif;font-size:.75rem;color:var(--dim);margin-bottom:6px}
+.scen-icons{font-size:1.1rem;letter-spacing:2px;margin-bottom:6px}
+/* ОБУЧЕНИЕ */
+.tut-section{margin-bottom:18px;padding:0 30px}
+.tut-section h3{color:var(--amber);margin-bottom:6px;font-size:.9rem}
+.tut-section p{font-size:.82rem;line-height:1.7;margin-bottom:4px}
+.tut-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:8px}
+.tut-table th{background:var(--bg3);color:var(--amber);padding:6px 10px;text-align:left;border:1px solid var(--border)}
+.tut-table td{padding:6px 10px;border:1px solid var(--border)}
+/* ТОПБАР */
+#tbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:.75rem;flex-wrap:wrap;flex-shrink:0;z-index:10}
+.tb-cell{display:flex;align-items:center;gap:4px;padding:3px 7px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;white-space:nowrap}
+.tb-label{color:var(--dim);font-size:.65rem}
+.tb-val{color:var(--amber);font-weight:bold}
+.tb-val.green{color:var(--green)}.tb-val.purple{color:var(--purple)}.tb-val.red{color:var(--red)}
+#tb-phasebar{display:flex;flex:1;min-width:160px;height:22px;border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+.phasebar-seg{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg3)}
+.phasebar-seg.active{background:#1a1f2e}
+.phasebar-fill{position:absolute;left:0;top:0;height:100%;background:var(--amber);opacity:.35;transition:width .1s linear}
+.phasebar-lbl{position:relative;z-index:1;font-size:.58rem;color:var(--dim)}
+.phasebar-seg.active .phasebar-lbl{color:var(--amber)}
+.btn-rules{font-family:'Orbitron',sans-serif;font-size:.6rem;padding:4px 8px;border:1px solid var(--dim);border-radius:3px;background:transparent;color:var(--dim);cursor:pointer}
+.btn-rules:hover{border-color:var(--amber);color:var(--amber)}
+/* ИГРОВАЯ СЕТКА */
+#game-grid{display:flex;flex:1;overflow:hidden}
+.gcol{overflow-y:auto;padding:8px;flex-shrink:0}
+#gcol-left{width:218px;border-right:1px solid var(--border)}
+#gcol-center{flex:1;min-width:0}
+#gcol-right{width:226px;border-left:1px solid var(--border)}
+.gblock{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:8px}
+.gblock-title{font-family:'Orbitron',sans-serif;font-size:.62rem;color:var(--amber);letter-spacing:1px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+
+/* СЕТКА ПАНЕЛЕЙ (МИНИ-КАРТА) */
+#panel-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.pgrid-cell{aspect-ratio:1;border:1px solid var(--border);border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:0.6rem;cursor:pointer;position:relative;overflow:hidden;background:var(--bg)}
+.pgrid-cell.pgrid-empty{color:var(--dim)}
+.pgrid-cell.pgrid-empty:hover{border-color:var(--amber);color:var(--amber)}
+.pgrid-cell.poly{background:#0f2a4a;border-color:#1d4ed8}
+.pgrid-cell.mono{background:#150f35;border-color:#6d28d9}
+.pgrid-cell.thinfilm{background:#052e1f;border-color:#047857}
+.pgrid-cell.tracker{background:#2d1606;border-color:#b45309}
+.pgrid-cell.obstacle-tree{background:#0a1f0a;border-color:#15803d;cursor:default}
+.pgrid-cell.obstacle-building{background:#1a1a2e;border-color:#475569;cursor:default}
+.pgrid-cell.obstacle-road{background:#1e1e1e;border-color:#374151;cursor:default}
+.panel-shadow{position:absolute;bottom:-3px;right:-3px;width:70%;height:35%;background:rgba(0,0,0,.5);transform:skewX(-20deg);pointer-events:none}
+.pgrid-cell.shaded{filter:brightness(0.55)}
+.pgrid-cell.shaded::after{content:'🌑';position:absolute;top:1px;right:1px;font-size:.45rem;opacity:.7}
+@keyframes gp{0%,100%{opacity:1}50%{opacity:.4}}
+.gp{animation:gp .8s ease-in-out infinite}
+/* ДЕГРАДАЦИЯ */
+.degrade-badge{position:absolute;bottom:1px;left:1px;font-size:.4rem;color:var(--red);background:rgba(0,0,0,.7);border-radius:2px;padding:0 1px;line-height:1.2}
+
+/* РЕЖИМ СТРОИТЕЛЬСТВА (FACTORIO STYLE) */
+#build-overlay {
+  z-index: 400; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center;
+}
+@keyframes mapZoomIn {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.overlay-box-map {
+  animation: mapZoomIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  width: 90vw; height: 90vh; max-width: 1000px;
+  background: var(--bg2); border: 2px solid var(--amber); border-radius: 8px;
+  display: flex; flex-direction: column; padding: 20px;
+}
+.build-toolbar { display: flex; gap: 15px; align-items: center; margin-bottom: 10px; }
+.bgrid-cell {
+  aspect-ratio: 1; border: 1px solid var(--border); border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; cursor: pointer; background: var(--bg); position: relative; user-select: none;
+}
+.bgrid-cell.ghost { background: rgba(59, 130, 246, 0.15); border-color: var(--blue); }
+.ghost-icon { opacity: 0.6; pointer-events: none; }
+.bgrid-cell.pgrid-has { cursor: default; }
+.bgrid-cell[class*="obstacle-"] { cursor: default; }
+.bgrid-cell .panel-shadow { position: absolute; bottom: -3px; right: -3px; width: 70%; height: 35%; background: rgba(0,0,0,0.5); transform: skewX(-20deg); pointer-events: none; }
+.bgrid-cell.shaded { filter: brightness(0.55); }
+.bgrid-cell.shaded::after { content: '🌑'; position: absolute; top: 2px; right: 2px; font-size: 0.8rem; opacity: 0.7; }
+.bgrid-cell.poly { background: #0f2a4a; border-color: #1d4ed8; }
+.bgrid-cell.mono { background: #150f35; border-color: #6d28d9; }
+.bgrid-cell.thinfilm { background: #052e1f; border-color: #047857; }
+.bgrid-cell.tracker { background: #2d1606; border-color: #b45309; }
+.bgrid-cell.obstacle-tree { background: #0a1f0a; border-color: #15803d; }
+.bgrid-cell.obstacle-building { background: #1a1a2e; border-color: #475569; }
+.bgrid-cell.obstacle-road { background: #1e1e1e; border-color: #374151; }
+
+/* ЦЕПОЧКА ЭНЕРГИИ */
+#energy-chain{display:flex;flex-direction:column;gap:3px}
+.chain-row{display:flex;align-items:center;gap:6px;font-size:.75rem}
+.chain-icon{font-size:1rem;width:22px;text-align:center}
+.chain-arrow{color:var(--dim);font-size:.7rem}
+.chain-label{flex:1;color:var(--dim)}
+.chain-bar{flex:2;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.chain-fill{height:100%;border-radius:3px;transition:width .3s}
+.chain-row.active .chain-label{color:var(--text)}
+.chain-row.active .chain-arrow{color:var(--amber)}
+/* СОЛНЕЧНЫЙ ТРЕК */
+#sun-track-canvas{width:100%;height:80px;background:var(--bg);border-radius:4px;border:1px solid var(--border);display:block}
+/* БИРЖА */
+#price-chart-canvas{width:100%;height:55px;background:var(--bg);border-radius:4px;border:1px solid var(--border);display:block}
+/* ДОСТИЖЕНИЯ */
+.ach-row{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);font-size:.7rem}
+.ach-row:last-child{border-bottom:none}
+.ach-icon{font-size:.95rem;width:20px;text-align:center}
+.ach-name{flex:1;color:var(--dim)}
+.ach-name.unlocked{color:var(--amber)}
+.ach-prog{font-size:.62rem;color:var(--dim)}
+/* БАРЫ */
+.bar-wrap{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:4px 0}
+.bar-fill{height:100%;border-radius:4px;transition:width .3s}
+.bar-labels{display:flex;justify-content:space-between;font-size:.68rem;color:var(--dim)}
+/* ЦЕНТР */
+.info-trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.info-cell{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:7px;text-align:center}
+.ic-label{font-size:.62rem;color:var(--dim);margin-bottom:2px}
+.ic-val{font-size:.95rem;font-family:'Orbitron',sans-serif;color:var(--amber)}
+.gen-bar-outer{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;border:1px solid var(--border);margin:4px 0}
+#gen-bar-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--amber));border-radius:5px;transition:width .2s}
+.phases-row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.phase-cell{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:5px;text-align:center;font-size:.68rem}
+.phase-cell b{display:block;margin-bottom:2px}
+.phase-cell.phase-active{border-color:var(--amber);background:#1a1500}
+.phase-cell.phase-done{opacity:.35}
+.day-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
+.ds-cell{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:5px 7px;font-size:.73rem}
+.ds-label{color:var(--dim);font-size:.62rem;margin-bottom:1px}
+#log{height:110px;overflow-y:auto;font-size:.7rem}
+.log-entry{padding:2px 4px;border-bottom:1px solid var(--border)}
+@keyframes elanim{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+.log-entry{animation:elanim .2s ease}
+.log-good{color:var(--green)}.log-bad{color:var(--red)}.log-info{color:var(--dim)}
+#forecast{display:flex;gap:4px;flex-wrap:wrap}
+.forecast-day{display:flex;flex-direction:column;align-items:center;font-size:.72rem;padding:3px 5px;border-radius:4px;border:1px solid var(--border)}
+.forecast-today{border-color:var(--amber);background:#1a1500}
+.forecast-past{opacity:.3}
+/* ЦЕЛЬ */
+.goal-bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin:4px 0}
+.goal-fill{height:100%;background:var(--purple);border-radius:3px;transition:width .3s}
+/* МАГАЗИН */
+.shop-row{display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid var(--border)}
+.shop-row:last-child{border-bottom:none}
+.shop-icon{font-size:1.1rem;width:22px;text-align:center;flex-shrink:0}
+.shop-info{flex:1;min-width:0}
+.shop-info b{display:block;font-size:.72rem}
+.shop-info .dim{font-size:.62rem;display:block}
+.shop-btns{display:flex;gap:3px;flex-shrink:0}
+.btn-info{font-size:.68rem;padding:3px 5px;background:var(--bg3);border:1px solid var(--dim);color:var(--dim);border-radius:3px;cursor:pointer;line-height:1}
+.btn-info:hover{border-color:var(--amber);color:var(--amber)}
+.btn-buy{font-size:.62rem;padding:3px 6px;background:var(--amber);border:none;color:#000;border-radius:3px;cursor:pointer;font-weight:bold;font-family:'Share Tech Mono',monospace;line-height:1.2}
+.btn-buy:hover:not(:disabled){background:var(--amber2)}
+.btn-buy:disabled{background:var(--bg3);color:var(--dim);cursor:not-allowed}
+/* ЭФФ */
+.eff-row{display:flex;justify-content:space-between;font-size:.7rem;padding:2px 0;border-bottom:1px solid var(--border)}
+.eff-row:last-child{border-bottom:none;font-weight:bold}
+/* ЦВЕТА */
+.v-m{color:var(--green)}.v-a{color:var(--amber)}.v-b{color:var(--blue)}.v-r{color:var(--red)}.v-e{color:var(--purple)}.dim{color:var(--dim)}
+/* БАТАРЕЯ */
+.batt-tag{display:inline-block;background:var(--bg3);border:1px solid var(--blue);color:var(--blue);font-size:.62rem;padding:1px 5px;border-radius:3px;margin:2px}
+.btn-store{font-size:.7rem;padding:5px 8px;border:1px solid var(--blue);background:transparent;color:var(--blue);border-radius:3px;cursor:pointer;width:100%;margin-top:4px}
+.btn-store:hover,.btn-store.btn-active{background:var(--blue);color:#000}
+.btn-sell{font-size:.7rem;padding:5px 8px;border:1px solid var(--amber);background:transparent;color:var(--amber);border-radius:3px;cursor:pointer;width:100%;margin-top:4px}
+.btn-sell:hover{background:var(--amber);color:#000}
+.btn-sell.btn-active{background:var(--amber);color:#000}
+.btn-sell.disabled{border-color:var(--dim);color:var(--dim);cursor:not-allowed}
+.upg-tag{font-size:.7rem;padding:2px 7px;border-radius:3px;background:rgba(34,197,94,.1);border:1px solid var(--green);margin-bottom:2px}
+/* ОВЕРЛЕИ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:none;align-items:center;justify-content:center}
+.overlay-box{background:var(--bg2);border:1px solid var(--amber);border-radius:8px;padding:22px;max-width:500px;width:92%;max-height:90vh;overflow-y:auto;position:relative}
+.ov-title{font-family:'Orbitron',sans-serif;font-size:.95rem;color:var(--amber);margin-bottom:10px}
+.ov-hint{font-size:.76rem;color:var(--dim);margin-bottom:12px;line-height:1.6;background:var(--bg3);padding:8px;border-radius:4px;border-left:2px solid var(--amber)}
+/* УГОЛ */
+#angle-grid,#angle-grid2{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.angle-btn{background:var(--bg3);border:2px solid var(--border);border-radius:5px;padding:9px 12px;cursor:pointer;color:var(--text);display:flex;align-items:center;gap:8px;font-family:'Share Tech Mono',monospace}
+.angle-btn:hover{border-color:var(--amber)}
+.angle-btn.angle-selected{border-color:var(--amber);background:#1a1500}
+.angle-btn.angle-optimal{border-color:var(--green)}
+.angle-btn.angle-optimal.angle-selected{border-color:var(--green);background:#0a1f0a}
+.angle-deg{font-family:'Orbitron',sans-serif;font-size:.88rem;width:36px}
+.angle-pct{width:50px;text-align:right;font-size:.78rem}
+.angle-bar-wrap{flex:1;height:7px;background:var(--bg);border-radius:3px;overflow:hidden}
+.angle-bar-fill{height:100%;background:var(--amber);border-radius:3px}
+.angle-btn.angle-optimal .angle-bar-fill{background:var(--green)}
+.angle-label-opt{font-size:.6rem;color:var(--green);margin-left:4px}
+/* ОВЕРЛЕЙ ДНЯ */
+@keyframes dofade{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+#day-overlay .overlay-box{animation:dofade .25s ease}
+.do-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.do-cell{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:8px;text-align:center}
+.dc-label{font-size:.62rem;color:var(--dim);margin-bottom:2px}
+.dc-val{font-size:1rem;color:var(--amber);font-family:'Orbitron',sans-serif}
+/* ВИКТОРИНА */
+#quiz-answers{display:flex;flex-direction:column;gap:7px;margin:12px 0}
+.quiz-btn{background:var(--bg3);border:2px solid var(--border);border-radius:5px;padding:9px 12px;cursor:pointer;color:var(--text);text-align:left;font-family:'Share Tech Mono',monospace;font-size:.78rem;transition:border-color .15s}
+.quiz-btn:hover:not(:disabled){border-color:var(--amber);background:#1a1500}
+.quiz-btn.quiz-correct{border-color:var(--green)!important;background:rgba(34,197,94,.1)!important;color:var(--green)}
+.quiz-btn.quiz-wrong{border-color:var(--red)!important;background:rgba(239,68,68,.08)!important;color:var(--red)}
+#quiz-explanation{margin-top:8px;font-size:.74rem;color:var(--purple);background:rgba(139,92,246,.08);border:1px solid var(--purple);border-radius:4px;padding:8px;line-height:1.6}
+.quiz-reward{font-size:.74rem;color:var(--amber);margin-bottom:6px}
+.quiz-streak{font-size:.7rem;color:var(--purple);margin-bottom:4px}
+/* ИНФО */
+#info-panel{position:fixed;top:0;right:-300px;width:280px;height:100%;background:var(--bg2);border-left:1px solid var(--amber);z-index:200;padding:16px;overflow-y:auto;transition:right .25s ease}
+#info-panel.info-open{right:0}
+.ip-close{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--dim);font-size:1.1rem;cursor:pointer}
+.ip-close:hover{color:var(--amber)}
+.ip-title{font-family:'Orbitron',sans-serif;font-size:.82rem;color:var(--amber);margin-bottom:3px;padding-right:24px;line-height:1.3}
+.ip-en{font-size:.68rem;margin-bottom:10px}
+.ip-stat{width:100%;border-collapse:collapse;font-size:.73rem;margin-bottom:10px}
+.ip-stat td{padding:4px 7px;border:1px solid var(--border)}
+.ip-stat td:first-child{color:var(--dim);width:48%}
+.ip-desc{font-size:.73rem;line-height:1.75;color:var(--text);margin-bottom:8px}
+.ip-pros-cons{font-size:.72rem;line-height:1.7}
+.ip-pros-cons .pros{color:var(--green)}.ip-pros-cons .cons{color:var(--red)}
+.ip-pros-cons b{display:block;margin-top:6px;margin-bottom:2px}
+/* УВЕДОМЛЕНИЕ */
+#notif{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--amber);border-radius:6px;padding:8px 16px;font-size:.78rem;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none;max-width:380px;text-align:center}
+.notif-good{border-color:var(--green)!important;color:var(--green)}
+.notif-bad{border-color:var(--red)!important;color:var(--red)}
+.notif-info{border-color:var(--amber);color:var(--amber)}
+/* БАННЕР */
+#event-banner{position:fixed;top:0;left:50%;transform:translateX(-50%);background:var(--bg2);border:2px solid var(--amber);border-top:none;border-radius:0 0 10px 10px;padding:10px 24px;z-index:150;text-align:center;display:none;font-size:.85rem}
+@keyframes bannerIn{from{transform:translateX(-50%) translateY(-100%)}to{transform:translateX(-50%) translateY(0)}}
+#event-banner.show{display:block;animation:bannerIn .3s ease}
+/* РЕКОРДЫ */
+.records-table{width:100%;border-collapse:collapse;font-size:.75rem;margin-top:8px}
+.records-table th{background:var(--bg3);color:var(--amber);padding:5px 8px;text-align:left;border:1px solid var(--border)}
+.records-table td{padding:5px 8px;border:1px solid var(--border)}
+/* ИТОГ */
+.end-box{background:var(--bg2);border:2px solid var(--amber);border-radius:12px;padding:28px;max-width:640px;width:92%;text-align:center;max-height:92vh;overflow-y:auto}
+.end-title{font-family:'Orbitron',sans-serif;font-size:1.5rem;color:var(--amber);margin-bottom:6px}
+.end-stars{font-size:2.2rem;margin:8px 0}
+.end-rank{font-family:'Orbitron',sans-serif;font-size:1rem;color:var(--green);margin-bottom:4px}
+.end-money{font-family:'Orbitron',sans-serif;font-size:1.8rem;color:var(--green);margin-bottom:14px}
+.end-table{width:100%;border-collapse:collapse;font-size:.72rem;margin-bottom:12px;text-align:left}
+.end-table th{background:var(--bg3);color:var(--amber);padding:4px 7px;border:1px solid var(--border)}
+.end-table td{padding:4px 7px;border:1px solid var(--border)}
+/* ACH ИТОГ */
+.ach-end-grid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ach-badge{padding:4px 10px;border-radius:20px;font-size:.72rem;border:1px solid var(--border);color:var(--dim)}
+.ach-badge.earned{border-color:var(--amber);color:var(--amber);background:rgba(245,158,11,.1)}
+/* КНОПКИ */
+.btn-ov{font-family:'Orbitron',sans-serif;font-size:.72rem;padding:9px 20px;border:1px solid var(--amber);border-radius:4px;background:var(--amber);color:#000;cursor:pointer;font-weight:700}
+.btn-ov:hover{background:var(--amber2)}
+.btn-ov-outline{background:transparent;color:var(--amber)}
+.btn-ov-outline:hover{background:var(--amber);color:#000}
+/* ЛАБОРАТОРИЯ */
+#lab-overlay .overlay-box{max-width:560px}
+.lab-slider-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:.78rem}
+.lab-slider-row label{width:120px;color:var(--dim)}
+.lab-slider-row input[type=range]{flex:1;accent-color:var(--amber)}
+.lab-val{width:48px;text-align:right;color:var(--amber);font-weight:bold}
+#lab-result{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:8px;margin-top:8px;font-size:.8rem;line-height:1.8}
+/* ФОТОЭФФЕКТ */
+#photoeffect-overlay .overlay-box{max-width:480px}
+.pe-stage{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;background:var(--bg3);border-radius:6px;margin:8px 0;font-size:.82rem;min-height:52px}
+.pe-stage .pe-icon{font-size:1.6rem}
+.pe-stage .pe-arrow{color:var(--amber);font-size:1.2rem}
+.pe-stage .pe-text{color:var(--text);font-size:.75rem;line-height:1.4}
+.pe-stage.active-stage{border:1px solid var(--amber);background:#1a1500}
+@keyframes peflow{0%{opacity:.3;transform:translateX(-4px)}50%{opacity:1}100%{opacity:.3;transform:translateX(4px)}}
+.pe-stage.active-stage .pe-arrow{animation:peflow .8s ease-in-out infinite}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--amber)}
+/* ЭКОCЧЁТЧИК */
+.eco-counter{display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.eco-cell{flex:1;min-width:90px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);border-radius:5px;padding:5px 8px;text-align:center}
+.eco-val{font-family:'Orbitron',sans-serif;font-size:.85rem;color:var(--green)}
+.eco-label{font-size:.58rem;color:var(--dim);margin-top:1px}
+/* ГРЯЗНЫЕ ПАНЕЛИ - визуальный оверлей */
+.pgrid-cell.dirty-1::before,.bgrid-cell.dirty-1::before{content:'';position:absolute;inset:0;background:rgba(139,90,43,.25);pointer-events:none;z-index:2}
+.pgrid-cell.dirty-2::before,.bgrid-cell.dirty-2::before{content:'';position:absolute;inset:0;background:rgba(139,90,43,.50);pointer-events:none;z-index:2}
+.pgrid-cell.dirty-3::before,.bgrid-cell.dirty-3::before{content:'';position:absolute;inset:0;background:rgba(139,90,43,.75);background-image:repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(0,0,0,.3) 3px,rgba(0,0,0,.3) 4px);pointer-events:none;z-index:2}
+/* РОБОТ-ПОМОЩНИК */
+#robot-bubble{position:fixed;bottom:60px;right:16px;z-index:500;max-width:260px;background:var(--bg2);border:2px solid var(--amber);border-radius:12px;padding:12px 14px;font-size:.75rem;line-height:1.6;display:none}
+#robot-bubble::after{content:'🤖';position:absolute;bottom:-18px;right:16px;font-size:1.3rem}
+.robot-btns{display:flex;gap:6px;margin-top:8px}
+.robot-btn{font-size:.65rem;padding:4px 10px;border:1px solid var(--amber);border-radius:3px;background:transparent;color:var(--amber);cursor:pointer}
+.robot-btn:hover{background:var(--amber);color:#000}
+/* ЛАБ СРАВНЕНИЕ */
+.lab-compare{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.lab-cmp-card{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:7px;text-align:center;font-size:.68rem}
+.lab-cmp-card.best-card{border-color:var(--green)}
+.lab-cmp-name{font-size:.62rem;color:var(--dim);margin-bottom:3px}
+.lab-cmp-val{font-family:'Orbitron',sans-serif;font-size:.8rem;color:var(--amber)}
+.lab-cmp-bar{height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:3px}
+.lab-cmp-fill{height:100%;border-radius:3px;background:var(--blue)}
+/* ВСПЛЫВАЮЩИЕ ПОДСКАЗКИ */
+[data-tip]{position:relative;cursor:help;border-bottom:1px dashed var(--dim)}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--amber);border-radius:5px;padding:6px 10px;font-size:.7rem;color:var(--text);white-space:pre-line;width:200px;z-index:999;line-height:1.5;pointer-events:none}
+/* ЭКРАН ИТОГОВ — ЭКО РАЗДЕЛ */
+.end-eco{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.end-eco-cell{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);border-radius:8px;padding:10px 16px;text-align:center}
+.end-eco-val{font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--green)}
+.end-eco-label{font-size:.65rem;color:var(--dim);margin-top:3px}
+/* РАУНДЫ */
+.rounds-btn{font-family:'Orbitron',sans-serif;font-size:.72rem;padding:5px 12px;border:1px solid var(--dim);border-radius:3px;background:transparent;color:var(--dim);cursor:pointer;transition:all .15s}
+.rounds-btn:hover{border-color:var(--amber);color:var(--amber)}
+.rounds-btn.rounds-selected{border-color:var(--amber);color:var(--amber);background:rgba(245,158,11,.12)}
+/* СТАТИСТИКА МОДАЛ */
+.stats-tabs{display:flex;gap:6px;margin-bottom:12px}
+.stats-tab{flex:1;padding:6px;border:1px solid var(--border);border-radius:4px;background:var(--bg3);color:var(--dim);font-size:.68rem;cursor:pointer;text-align:center;font-family:'Share Tech Mono',monospace}
+.stats-tab.active{border-color:var(--amber);color:var(--amber);background:rgba(245,158,11,.08)}
+.stats-panel{display:none}
+.stats-panel.active{display:block}
+
+/* =========================
+   MOBILE RESPONSIVE FIX
+========================= */
+@media (max-width: 900px){
+
+/* stack columns instead of 3-column layout */
+#game-grid{
+flex-direction:column !important;
+overflow-y:auto;
+height:auto !important;
+}
+
+#gcol-left,#gcol-right,#gcol-center{
+width:100% !important;
+border:none !important;
+}
+
+#gcol-center{
+order:-1;
+}
+
+/* prevent elements squeezing */
+.info-trio{grid-template-columns:1fr 1fr !important;}
+.phases-row{grid-template-columns:1fr 1fr !important;}
+.day-stats{grid-template-columns:1fr !important;}
+
+/* improve touch targets */
+button{min-height:42px}
+
+/* make map readable */
+#panel-grid{gap:3px}
+.pgrid-cell{font-size:0.9rem}
+
+/* top bar compact */
+#tbar{font-size:.65rem;gap:4px}
+.tb-cell{padding:2px 4px}
+#tb-phasebar{display:none}
+
+/* space for bottom bar */
+#screen-game{
+padding-bottom:80px;
+}
+
+}
+
+/* =========================
+   MOBILE BOTTOM BAR
+========================= */
+@media (max-width:900px){
+
+.mobile-bar{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+height:70px;
+background:#0d1117;
+display:flex;
+justify-content:space-around;
+align-items:center;
+border-top:1px solid #333;
+z-index:999;
+}
+
+.mobile-btn{
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+font-size:.7rem;
+color:#e2e8f0;
+background:none;
+border:none;
+}
+
+.mobile-btn span{
+font-size:1.4rem;
+}
+
+}
+
+</style>
+</head>
+<body>
+
+<div id="screen-menu" class="screen">
+  <div class="menu-wrap">
+    <div class="menu-title">☀ SOLAR FARM</div>
+    <div class="menu-title" style="font-size:1.4rem;margin-top:-8px">SIMULATOR v4</div>
+    <div class="menu-sub">Образовательный симулятор • 10 суток • ₽5 000 старт</div>
+    <div class="menu-btns">
+      <button class="btn-menu" onclick="showScenarios()">▶ ИГРАТЬ</button>
+      <button class="btn-menu btn-ov-outline" onclick="showTutorial()">📖 ПРАВИЛА</button>
+      <button class="btn-menu btn-ov-outline" onclick="showPhotoEffect()">⚛ ФОТОЭФФЕКТ</button>
+      <button class="btn-menu btn-ov-outline" onclick="showLabFromMenu()">🔬 ЛАБОРАТОРИЯ</button>
+      <button class="btn-menu btn-ov-outline" onclick="showRecords()">🏆 РЕКОРДЫ</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-tutorial" class="screen">
+  <div style="padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-shrink:0">
+    <button class="btn-ov btn-ov-outline" onclick="showMenu()">← НАЗАД</button>
+    <span style="font-family:'Orbitron',sans-serif;color:var(--amber)">📖 ПРАВИЛА И РУКОВОДСТВО</span>
+  </div>
+  <div style="overflow-y:auto;padding:16px 0">
+    <div class="tut-section"><h3>🎯 Цель игры</h3>
+      <p>Управляй солнечной электростанцией 10 игровых суток. Начальный капитал: <b style="color:var(--amber)">₽5 000</b>. Твоя задача — максимизировать баланс счёта, грамотно строя панели, управляя углом наклона и торгуя энергией на бирже. По итогам ты получишь ранг от «Новичка» до «Магната энергии».</p>
+    </div>
+
+    <div class="tut-section"><h3>📋 Структура каждого дня</h3>
+      <p><b style="color:var(--purple)">1. Викторина</b> — вопрос по физике солнечных панелей. Правильный ответ даёт бонус +10–20% к цене продажи энергии на весь день. Серия из 5+ правильных ответов = бонус +20%.</p>
+      <p><b style="color:var(--blue)">2. Сводка дня</b> — узнаёшь погоду, температуру и цену на электричество.</p>
+      <p><b style="color:var(--amber)">3. Выбор угла наклона</b> — выбери угол (15°–75°) без подсказок. После подтверждения увидишь, насколько твой выбор был оптимален.</p>
+      <p><b style="color:var(--green)">4. Игровой день</b> — энергия вырабатывается автоматически через 4 фазы: Утро (×0.40), День (×1.00), Вечер (×0.35), Ночь (×0.00). Управляй аккумуляторами и следи за биржей.</p>
+    </div>
+
+    <div class="tut-section"><h3>☀ Типы солнечных панелей</h3>
+      <table class="tut-table">
+        <tr><th>Панель</th><th>Мощность</th><th>Цена</th><th>Обсл./сут</th><th>Особенность</th></tr>
+        <tr><td>⬛ Поликристаллическая</td><td>150 кВт⋅ч</td><td>₽800</td><td>₽40</td><td>Дёшево, надёжно</td></tr>
+        <tr><td>◆ Монокристаллическая</td><td>220 кВт⋅ч</td><td>₽2 200</td><td>₽65</td><td>Наивысший КПД</td></tr>
+        <tr><td>▬ Тонкоплёночная</td><td>175 кВт⋅ч</td><td>₽1 500</td><td>₽50</td><td>+15% при облаках</td></tr>
+        <tr><td>⊕ Трекер</td><td>285 кВт⋅ч</td><td>₽5 000</td><td>₽120</td><td>Авто-угол, макс. мощность</td></tr>
+      </table>
+    </div>
+
+    <div class="tut-section"><h3>📐 Угол наклона и формула косинуса</h3>
+      <p>Мощность панели зависит от угла падения лучей по формуле: <b style="color:var(--amber)">E = E₀ · cos(θ − θопт)</b></p>
+      <p>• <b>0°</b> = панель лежит горизонтально (параллельно земле)</p>
+      <p>• <b>90°</b> = панель стоит вертикально (перпендикулярно земле)</p>
+      <p>Оптимальный угол зависит от погоды: в ясный день ~45°, при пасмурной погоде — 20–30° (ловим рассеянный свет со всего неба). Панель-трекер выбирает угол автоматически.</p>
+    </div>
+
+    <div class="tut-section"><h3>🌤 Погодные условия и их влияние</h3>
+      <table class="tut-table">
+        <tr><th>Погода</th><th>Множитель</th><th>Оптим. угол</th><th>Совет</th></tr>
+        <tr><td>☀️ Ясно</td><td>×1.00</td><td>45°</td><td>Максимальная выработка</td></tr>
+        <tr><td>🌫️ Пыль</td><td>×0.85</td><td>45°</td><td>Прямой свет ослаблен</td></tr>
+        <tr><td>⛅ Облачно</td><td>×0.75</td><td>30°</td><td>Тонкоплёночные +15%</td></tr>
+        <tr><td>🌁 Туман</td><td>×0.65</td><td>20°</td><td>Весь свет рассеянный</td></tr>
+        <tr><td>☁️ Пасмурно</td><td>×0.55</td><td>20°</td><td>Лови небосвод целиком</td></tr>
+        <tr><td>🌧️ Дождь</td><td>×0.35</td><td>15°</td><td>Минимальная выработка</td></tr>
+      </table>
+    </div>
+
+    <div class="tut-section"><h3>🗺 Карта станции (10×10)</h3>
+      <p>На карте 100 ячеек, из которых 10–18 заблокированы препятствиями (🌳 деревья, 🏢 здания, 🛤 дороги). Панели, <b style="color:var(--red)">стоящие рядом с препятствиями, получают штраф тени −40%</b>. Выбирай места подальше от преград! Кнопка «СТРОИТЬ» открывает увеличенную карту для точного размещения.</p>
+    </div>
+
+    <div class="tut-section"><h3>🔋 Аккумуляторы и биржа</h3>
+      <p>Цена э/э меняется каждые 10 секунд. Стратегия: накапливай энергию в аккумуляторе днём, продавай вечером на пике цены. Суточный лимит продажи из батареи — <b style="color:var(--amber)">80% от номинальной ёмкости</b> (динамически зависит от установленных аккумуляторов). Аккумуляторы: Малый (500 кВт⋅ч / ₽2000), Средний (1200 кВт⋅ч / ₽4500), Большой (2500 кВт⋅ч / ₽8000).</p>
+    </div>
+
+    <div class="tut-section"><h3>🧹 Обслуживание станции</h3>
+      <p><b style="color:var(--red)">Загрязнение</b> — пыль копится каждые 3 дня и штрафует на −5% за шаг (макс. −15%). Купи «Очистку» (₽400) для сброса. Загрязнённые панели видны визуально на карте.</p>
+      <p><b style="color:var(--red)">Деградация</b> — панели стареют −0.1% в сутки (макс. −5%). Купи «Сервис» (₽600) для полного восстановления.</p>
+    </div>
+
+    <div class="tut-section"><h3>⚡ Улучшения</h3>
+      <p><b>Инвертор MPPT</b> (₽3 500) — постоянный бонус +15% к КПД всей станции. Покупается один раз.</p>
+      <p><b>Очистка</b> (₽400) — сбрасывает весь штраф загрязнения.</p>
+      <p><b>Сервис</b> (₽600) — сбрасывает деградацию до 0%.</p>
+    </div>
+
+    <div class="tut-section"><h3>📊 Экономика рынка</h3>
+      <p>Базовая цена: ₽6/кВт⋅ч с волатильностью ±40%. Чем больше у тебя панелей (>40 штук), тем ниже рыночная цена — эффект перенасыщения рынка. Квизовый бонус напрямую умножает цену продажи. Цель каждого дня (определённая выработка) приносит +₽500.</p>
+    </div>
+
+    <div class="tut-section"><h3>🏆 Ранги и достижения</h3>
+      <table class="tut-table">
+        <tr><th>Ранг</th><th>Баланс</th></tr>
+        <tr><td>⭐ Новичок</td><td>0 – ₽15 000</td></tr>
+        <tr><td>⭐⭐ Стажёр</td><td>₽15 000 – ₽35 000</td></tr>
+        <tr><td>⭐⭐⭐ Специалист</td><td>₽35 000 – ₽70 000</td></tr>
+        <tr><td>⭐⭐⭐⭐ Эксперт</td><td>₽70 000 – ₽120 000</td></tr>
+        <tr><td>⭐⭐⭐⭐⭐ Магнат Энергии</td><td>₽120 000+</td></tr>
+      </table>
+      <p style="margin-top:6px">Достижения выдаются автоматически в ходе игры за особые успехи. Всего 11 достижений — попробуй разблокировать все!</p>
+    </div>
+
+    <div class="tut-section"><h3>🌿 Экологический вклад</h3>
+      <p>Каждый кВт⋅ч выработанной солнечной энергии экономит ~0.5 кг выбросов CO₂ по сравнению с угольной электростанцией. По итогам игры ты увидишь, сколько деревьев условно «спасла» твоя станция (1 дерево поглощает ~22 кг CO₂ в год).</p>
+    </div>
+
+    <div class="tut-section"><h3>🔬 Научные инструменты</h3>
+      <p><b>Лаборатория</b> — эксперименты с параметрами (угол, погода, температура). Сравни, как разные типы панелей работают в одних условиях. Доступна в любое время кнопкой 🔬.</p>
+      <p><b>Фотоэффект</b> — анимация пути энергии от фотона до тока в сети. Доступна кнопкой ⚛.</p>
+    </div>
+
+    <div class="tut-section"><h3>💡 Советы победителя</h3>
+      <p>1. Первым делом купи 2–3 поликристаллические панели, избегая соседства с деревьями.</p>
+      <p>2. Правильно отвечай на викторины — бонус к цене за серию ответов очень выгоден.</p>
+      <p>3. Купи инвертор MPPT как только наберёшь ₽3 500 — он окупается быстро.</p>
+      <p>4. Следи за загрязнением: штраф −15% мощности слишком дорог, чисти панели вовремя.</p>
+      <p>5. Используй аккумулятор для торговли на пике вечерней цены.</p>
+    </div>
+  </div>
+</div>
+
+<div id="screen-scenarios" class="screen">
+  <div class="scen-header">
+    <button class="btn-ov btn-ov-outline" onclick="showMenu()">← НАЗАД</button>
+    <span>Выберите сценарий погоды</span>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px;font-size:.8rem">
+      <span style="color:var(--dim)">Раундов:</span>
+      <div style="display:flex;gap:6px" id="rounds-selector">
+        <button class="rounds-btn rounds-selected" data-rounds="10" onclick="selectRounds(10)">10</button>
+        <button class="rounds-btn" data-rounds="15" onclick="selectRounds(15)">15</button>
+        <button class="rounds-btn" data-rounds="20" onclick="selectRounds(20)">20</button>
+      </div>
+    </div>
+  </div>
+  <div id="scen-grid"></div>
+</div>
+
+<div id="screen-game" class="screen">
+  <div id="tbar">
+    <div class="tb-cell"><span class="tb-label">₽</span><span class="tb-val green" id="tb-money">5 000</span></div>
+    <div class="tb-cell"><span class="tb-label">ДЕНЬ</span><span class="tb-val" id="tb-day">0/10</span></div>
+    <div class="tb-cell"><span class="tb-label">ФАЗА</span><span class="tb-val" id="tb-phase">—</span></div>
+    <div class="tb-cell"><span class="tb-label">ПОГОДА</span><span class="tb-val" id="tb-wx">—</span></div>
+    <div class="tb-cell"><span class="tb-label">ЦЕНА</span><span class="tb-val" id="tb-price">—</span></div>
+    <div class="tb-cell"><span class="tb-label">БОНУС</span><span class="tb-val purple" id="tb-bonus">×1.00</span></div>
+    <div id="tb-phasebar"></div>
+    <div class="tb-cell"><span class="tb-label">ДОХОД</span><span class="tb-val green" id="tb-income">₽0</span></div>
+    <button class="btn-rules" onclick="showTutorialOverlay()">? ПРАВИЛА</button>
+    <button class="btn-rules" onclick="showStats()">📊</button>
+    <button class="btn-rules" onclick="showLab()">🔬</button>
+    <button class="btn-rules" onclick="showPhotoEffect()">⚛</button>
+  </div>
+  <div id="game-grid">
+    <div class="gcol" id="gcol-left">
+      <div class="gblock" style="padding: 4px;">
+        <div class="gblock-title" style="padding-left: 4px;">СТАНЦИЯ (10x10)</div>
+        <div id="panel-grid"></div>
+      </div>
+      <div class="gblock">
+        <button class="btn-store" style="width:100%;margin:0" onclick="showStats()">📊 СТАТИСТИКА / ЭКО / ЦЕПОЧКА</button>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">УГОЛ НАКЛОНА</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <svg width="42" height="42" viewBox="0 0 100 100">
+            <line x1="10" y1="80" x2="90" y2="80" stroke="#334155" stroke-width="2"/>
+            <rect id="tilt-svg-panel" x="30" y="40" width="40" height="8" rx="2" fill="#f59e0b" transform="rotate(-45,50,70)"/>
+            <circle id="sun-svg" cx="50" cy="18" r="7" fill="#fbbf24" opacity=".85"/>
+          </svg>
+          <div>
+            <div style="font-size:.9rem;color:var(--amber)" id="tilt-angle-val">45°</div>
+            <div style="font-size:.72rem">КПД угла: <span id="tilt-mult-val" class="v-m" data-tip="КПД угла — процент мощности при данном наклоне.\nФормула: cos(θ − θопт). При идеальном угле = 100%.">—</span></div>
+          </div>
+        </div>
+        <div style="font-size:.65rem;color:var(--dim);margin-top:4px">E = E₀·cos(θ − θопт)</div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">ЗАГРЯЗНЕНИЕ <span data-tip="Пыль и грязь блокируют свет.\nШтраф копится каждые 3 дня: −5% → −10% → −15%.\nКупи «Очистку» (₽400) для сброса." style="color:var(--dim);cursor:help">(?)</span></div>
+        <div class="bar-labels"><span id="dirt-days" class="dim">—</span><span id="dirt-kpd" class="v-m">100%</span></div>
+        <div class="bar-wrap"><div class="bar-fill" id="dirt-bar-fill" style="width:0%"></div></div>
+        <div style="font-size:.68rem;color:var(--dim)">Штраф: <span id="dirt-pct" class="v-r">0%</span></div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">ДЕГРАДАЦИЯ ПАНЕЛЕЙ <span data-tip="Деградация — постепенное снижение мощности панелей\nот воздействия UV-света и перепадов температур.\n−0.1% в день, макс −5%. Лечится «Сервисом» (₽600)." style="color:var(--dim);cursor:help">(?)</span></div>
+        <div style="font-size:.72rem;margin-bottom:4px">Потеря: <span id="degrade-pct" class="v-r">0.0%</span> мощности</div>
+        <div class="bar-wrap"><div class="bar-fill" id="degrade-bar" style="width:0%;background:var(--red)"></div></div>
+        <div style="font-size:.65rem;color:var(--dim)">−0.1% в сутки • макс −5%</div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">АККУМУЛЯТОРЫ</div>
+        <div class="bar-labels"><span id="batt-stored" class="v-b">0</span><span id="batt-cap" class="dim">0 кВт⋅ч</span></div>
+        <div class="bar-wrap"><div class="bar-fill" id="batt-bar-fill" style="width:0%"></div></div>
+        <div id="batt-list" style="margin:4px 0"><span class="dim">Нет</span></div>
+        <button class="btn-store" id="btn-store-mode" onclick="toggleStoreMode()">🔋 Накопление ВЫКЛ</button>
+        <button class="btn-sell" id="btn-sell-stored" onclick="sellStored()">💰 Продать запасы</button>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">УЛУЧШЕНИЯ</div>
+        <div id="upgrades-active"><span class="dim">Нет</span></div>
+      </div>
+    </div>
+    <div class="gcol" id="gcol-center">
+      <div class="info-trio">
+        <div class="info-cell"><div class="ic-label">ПОГОДА</div><div class="ic-val" id="center-wx">—</div></div>
+        <div class="info-cell"><div class="ic-label">ТЕМП</div><div class="ic-val" id="center-temp">—</div></div>
+        <div class="info-cell"><div class="ic-label">ЦЕНА э/э</div><div class="ic-val" id="center-price">—</div></div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">СОЛНЕЧНЫЙ ТРЕК — УГОЛ ПАДЕНИЯ ЛУЧЕЙ</div>
+        <canvas id="sun-track-canvas"></canvas>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">МОЩНОСТЬ СТАНЦИИ</div>
+        <div class="gen-bar-outer"><div id="gen-bar-fill" style="width:0%"></div></div>
+        <div id="gen-bar-label" class="dim" style="font-size:.68rem">0 кВт⋅ч/сут</div>
+      </div>
+      <div class="phases-row">
+        <div class="phase-cell" id="phase-eff-0"><b>Утро</b><span class="v-a">×0.40</span></div>
+        <div class="phase-cell" id="phase-eff-1"><b>День</b><span class="v-a">×1.00</span></div>
+        <div class="phase-cell" id="phase-eff-2"><b>Вечер</b><span class="v-a">×0.35</span></div>
+        <div class="phase-cell" id="phase-eff-3"><b>Ночь</b><span class="v-a">×0.00</span></div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">ЦЕЛЬ ДНЯ</div>
+        <div style="font-size:.72rem;margin-bottom:4px">Выработать: <span id="goal-target" class="v-a">—</span> кВт⋅ч → <span class="v-m">+₽500</span></div>
+        <div class="goal-bar"><div class="goal-fill" id="goal-fill" style="width:0%"></div></div>
+        <div style="font-size:.68rem;color:var(--dim)"><span id="goal-cur">0</span> / <span id="goal-max">0</span> кВт⋅ч</div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">ИТОГИ ДНЯ</div>
+        <div class="day-stats">
+          <div class="ds-cell"><div class="ds-label">ДОХОД</div><span class="v-m" id="day-income">₽0</span></div>
+          <div class="ds-cell"><div class="ds-label">ОБСЛУЖИВАНИЕ</div><span class="v-r" id="day-maint">₽0</span></div>
+          <div class="ds-cell"><div class="ds-label">ПРИБЫЛЬ</div><span id="day-profit">₽0</span></div>
+          <div class="ds-cell"><div class="ds-label">ЭНЕРГИЯ</div><span class="v-b" id="day-energy">0 кВт⋅ч</span></div>
+          <div class="ds-cell"><div class="ds-label">УГОЛ / КПД</div><span class="v-a" id="day-tilt">—</span></div>
+          <div class="ds-cell"><div class="ds-label">ПОЛНАЯ КПД</div><span id="day-fulleff">—</span></div>
+        </div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">БИРЖА ЭЛЕКТРОЭНЕРГИИ <span data-tip="Цена меняется каждые 10 сек.\nВечером спрос растёт — цена выше.\nИспользуй аккумулятор для продажи на пике!" style="color:var(--dim);cursor:help">(?)</span></div>
+        <canvas id="price-chart-canvas"></canvas>
+        <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--dim);margin-top:2px">
+          <span>−60 сек</span><span id="price-chart-cur" class="v-a">—</span><span>сейчас</span>
+        </div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">ЖУРНАЛ</div>
+        <div id="log"></div>
+      </div>
+      <div class="gblock">
+        <div class="gblock-title">ПРОГНОЗ</div>
+        <div id="forecast"></div>
+      </div>
+    </div>
+    <div class="gcol" id="gcol-right">
+      <div class="gblock"><div class="gblock-title">ПАНЕЛИ</div><div id="shop-panels"></div></div>
+      <div class="gblock"><div class="gblock-title">АККУМУЛЯТОРЫ</div><div id="shop-batts"></div></div>
+      <div class="gblock"><div class="gblock-title">УЛУЧШЕНИЯ</div><div id="shop-upgrades"></div></div>
+      <div class="gblock"><div class="gblock-title">ЭФФЕКТИВНОСТЬ <span data-tip="КПД — отношение реальной выработки к теоретической.\nВлияет: плотность панелей, инвертор, загрязнение,\nтемпература, деградация, тень от препятствий." style="color:var(--dim);cursor:help">(?)</span></div><div id="eff-break"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="build-overlay">
+  <div class="overlay-box-map">
+    <div class="build-toolbar">
+      <div class="ov-title" id="build-title" style="margin:0; font-size:1.2rem;">Строительство</div>
+      <div style="flex:1"></div>
+      <div id="build-money" class="v-m" style="font-size:1.2rem; font-weight:bold; margin-right: 15px;">₽0</div>
+      <button class="btn-ov btn-ov-outline" onclick="exitBuildMode()">ОТМЕНА (ESC)</button>
+    </div>
+    <div style="color:var(--dim); font-size:0.8rem; margin-bottom:10px;">Скролл = масштаб, ЛКМ + Drag = перемещение карты. Клик по ячейке для установки.</div>
+    <div id="build-viewport" style="flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:4px; overflow:hidden; position:relative; cursor:grab;">
+      <div id="build-grid" style="display:grid; grid-template-columns:repeat(10, 1fr); gap:4px; padding:20px; width:840px; height:840px; position:absolute; top:0; left:0; transform-origin:0 0;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="screen-end" class="screen">
+  <div class="end-box">
+    <div class="end-title">☀ ИГРА ОКОНЧЕНА</div>
+    <div class="end-stars" id="end-stars">⭐</div>
+    <div class="end-rank" id="end-rank">НОВИЧОК</div>
+    <div class="end-money" id="end-money">₽0</div>
+    <div style="font-size:.72rem;color:var(--dim);margin-bottom:10px">Правильных: <span id="end-correct" class="v-e">0</span>/10 • Серия: <span id="end-streak" class="v-e">0</span> • Деградация: <span id="end-degrade" class="v-r">—</span></div>
+    <div class="end-eco">
+      <div class="end-eco-cell"><div class="end-eco-val" id="end-co2">0 кг</div><div class="end-eco-label">CO₂ сэкономлено</div></div>
+      <div class="end-eco-cell"><div class="end-eco-val" id="end-trees">🌳 0</div><div class="end-eco-label">деревьев-эквивалент</div></div>
+      <div class="end-eco-cell"><div class="end-eco-val" id="end-totalenergy">0 кВт⋅ч</div><div class="end-eco-label">суммарная выработка</div></div>
+    </div>
+    <div class="ach-end-grid" id="end-achs"></div>
+    <table class="end-table">
+      <thead><tr><th>День</th><th>Погода</th><th>Энергия</th><th>Доход</th><th>Обсл.</th><th>Прибыль</th></tr></thead>
+      <tbody id="end-history"></tbody>
+    </table>
+    <div style="margin-bottom:12px">
+      <div style="font-family:'Orbitron',sans-serif;font-size:.72rem;color:var(--amber);margin-bottom:6px">🏆 РЕКОРДЫ</div>
+      <table class="records-table"><thead><tr><th>#</th><th>Игрок</th><th>Баланс</th><th>Ранг</th></tr></thead><tbody id="end-records"></tbody></table>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn-ov" onclick="saveRecord()">💾 СОХРАНИТЬ</button>
+      <button class="btn-ov btn-ov-outline" onclick="restartGame()">↩ МЕНЮ</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="day-overlay">
+  <div class="overlay-box">
+    <div class="ov-title" id="do-day">День 1 из 10</div>
+    <div class="do-grid">
+      <div class="do-cell"><div class="dc-label">ПОГОДА</div><div class="dc-val" id="do-wx">—</div></div>
+      <div class="do-cell"><div class="dc-label">ТЕМП</div><div class="dc-val" id="do-temp">—</div></div>
+      <div class="do-cell"><div class="dc-label">ЦЕНА</div><div class="dc-val" id="do-price">—</div></div>
+      <div class="do-cell"><div class="dc-label">ЦЕЛЬ ДНЯ</div><div class="dc-val" id="do-goal">—</div></div>
+    </div>
+    <div class="ov-hint" id="do-hint">—</div>
+    <button class="btn-ov" id="do-continue" style="width:100%">▶ К ВЫБОРУ УГЛА</button>
+  </div>
+</div>
+
+<div class="overlay" id="angle-overlay">
+  <div class="overlay-box">
+    <div id="angle-phase1">
+      <div class="ov-title">📐 Выберите угол наклона панелей</div>
+      <div style="font-size:.78rem;color:var(--amber);margin-bottom:8px" id="angle-wx">—</div>
+      <div class="ov-hint" id="angle-hint">—</div>
+      <div id="angle-grid"></div>
+      <button class="btn-ov" style="width:100%" onclick="confirmAnglePhase1()">✔ ПОДТВЕРДИТЬ ВЫБОР</button>
+    </div>
+    <div id="angle-phase2" style="display:none">
+      <div class="ov-title">📊 Результат выбора</div>
+      <div style="font-size:.78rem;color:var(--amber);margin-bottom:8px" id="angle-wx2">—</div>
+      <div id="angle-result-msg" style="padding:8px 10px;border-radius:5px;margin-bottom:10px;font-size:.82rem;line-height:1.5"></div>
+      <div id="angle-grid2"></div>
+      <button class="btn-ov" style="width:100%" onclick="confirmAnglePhase2()">▶ НАЧАТЬ ДЕНЬ</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="quiz-overlay">
+  <div class="overlay-box">
+    <div class="ov-title" id="quiz-day">Викторина</div>
+    <div class="quiz-streak" id="quiz-streak">Серия: 0</div>
+    <div class="quiz-reward v-e" id="quiz-reward">+10% к цене</div>
+    <div style="font-size:.83rem;line-height:1.55;margin-bottom:4px;color:var(--text)" id="quiz-question">—</div>
+    <div id="quiz-answers"></div>
+    <div id="quiz-explanation" style="display:none"></div>
+    <button class="btn-ov" id="quiz-next" style="display:none;margin-top:10px;width:100%" onclick="closeQuiz()">▶ ПРОДОЛЖИТЬ</button>
+  </div>
+</div>
+
+<div class="overlay" id="tutorial-overlay">
+  <div class="overlay-box">
+    <button class="ip-close" onclick="closeTutorialOverlay()">✕</button>
+    <div class="ov-title">📖 Краткие правила</div>
+    <p style="font-size:.76rem;line-height:1.85;color:var(--text)">
+      <b class="v-a">Викторина:</b> каждое утро вопрос — правильный ответ <span class="v-e">+10–20% к цене</span>.<br>
+      <b class="v-a">Угол:</b> при ясно — 45°, облачно — 30°, туман/пасмурно — 20°.<br>
+      <b class="v-a">Тень от деревьев/зданий:</b> −40% мощности для соседних панелей.<br>
+      <b class="v-a">Деградация:</b> −0.1%/день. Сервис за ₽600 восстанавливает.<br>
+      <b class="v-a">Перенасыщение рынка:</b> много панелей → ниже цена.<br>
+      <b class="v-a">Биржа:</b> цена меняется каждые 10 сек — следи за графиком!<br>
+      <b class="v-a">Батарея:</b> продажа постепенная, лимит 40%/сутки.<br>
+      <b class="v-a">🔬 Лаборатория:</b> эксперименты в любой момент.
+    </p>
+    <button class="btn-ov" style="margin-top:12px;width:100%" onclick="closeTutorialOverlay()">✔ ПОНЯТНО</button>
+  </div>
+</div>
+
+<div class="overlay" id="lab-overlay">
+  <div class="overlay-box" id="lab-overlay-box" style="max-width:600px">
+    <button class="ip-close" onclick="closeLab()">✕</button>
+    <div class="ov-title">🔬 Лаборатория — Эксперименты</div>
+    <div class="lab-slider-row">
+      <label>Угол панели</label>
+      <input type="range" id="lab-angle" min="0" max="90" value="45" oninput="updateLab()">
+      <span class="lab-val" id="lab-angle-val">45°</span>
+    </div>
+    <div class="lab-slider-row">
+      <label>Опт. угол (погода)</label>
+      <input type="range" id="lab-optangle" min="0" max="75" value="45" oninput="updateLab()">
+      <span class="lab-val" id="lab-optangle-val">45°</span>
+    </div>
+    <div class="lab-slider-row">
+      <label>Облачность</label>
+      <input type="range" id="lab-cloud" min="0" max="100" value="0" oninput="updateLab()">
+      <span class="lab-val" id="lab-cloud-val">0%</span>
+    </div>
+    <div class="lab-slider-row">
+      <label>Температура</label>
+      <input type="range" id="lab-temp" min="-10" max="50" value="25" oninput="updateLab()">
+      <span class="lab-val" id="lab-temp-val">25°C</span>
+    </div>
+    <div id="lab-result"></div>
+    <canvas id="lab-chart" style="width:100%;height:70px;background:var(--bg);border:1px solid var(--border);border-radius:4px;margin-top:8px;display:block"></canvas>
+    <div style="font-family:'Orbitron',sans-serif;font-size:.6rem;color:var(--amber);margin-top:10px;margin-bottom:4px">📊 СРАВНЕНИЕ ТИПОВ ПАНЕЛЕЙ (при одинаковых условиях)</div>
+    <div class="lab-compare" id="lab-compare"></div>
+    <button class="btn-ov btn-ov-outline" style="margin-top:12px;width:100%" onclick="closeLab()">ЗАКРЫТЬ</button>
+  </div>
+</div>
+
+<div class="overlay" id="photoeffect-overlay">
+  <div class="overlay-box" id="photoeffect-overlay-box">
+    <button class="ip-close" onclick="closePhotoEffect()">✕</button>
+    <div class="ov-title">⚛ Фотовольтаический эффект</div>
+    <div style="font-size:.76rem;color:var(--dim);margin-bottom:10px;line-height:1.6">Анимация показывает путь энергии от фотона до электрического тока в панели.</div>
+    <div class="pe-stage" id="pe-0">
+      <span class="pe-icon">☀️</span><span class="pe-arrow">→</span>
+      <div class="pe-text"><b style="color:var(--amber)">Фотон</b><br>Частица света с энергией E=hν</div>
+    </div>
+    <div class="pe-stage" id="pe-1">
+      <span class="pe-icon">💎</span><span class="pe-arrow">→</span>
+      <div class="pe-text"><b style="color:var(--blue)">p-n переход кремния</b><br>Фотон выбивает электрон из валентной зоны</div>
+    </div>
+    <div class="pe-stage" id="pe-2">
+      <span class="pe-icon">⚡</span><span class="pe-arrow">→</span>
+      <div class="pe-text"><b style="color:var(--purple)">Свободный электрон</b><br>Встроенное поле p-n перехода разделяет заряды</div>
+    </div>
+    <div class="pe-stage" id="pe-3">
+      <span class="pe-icon">🔌</span><span class="pe-arrow">→</span>
+      <div class="pe-text"><b style="color:var(--green)">Электрический ток</b><br>Поток электронов через внешнюю цепь</div>
+    </div>
+    <div class="pe-stage" id="pe-4">
+      <span class="pe-icon">⚡</span><span class="pe-arrow"> </span>
+      <div class="pe-text"><b style="color:var(--amber)">Инвертор (DC→AC)</b><br>Постоянный ток → переменный для сети</div>
+    </div>
+    <div style="font-size:.68rem;color:var(--dim);margin-top:8px;line-height:1.6">
+      КПД реальных панелей ~20–25%. Остальные ~75% — потери на отражение, рекомбинацию и нагрев.<br>
+      Предел Шокли-Квейссера: не более 33% для одного p-n перехода.
+    </div>
+    <button class="btn-ov btn-ov-outline" style="margin-top:12px;width:100%" onclick="closePhotoEffect()">ЗАКРЫТЬ</button>
+  </div>
+</div>
+
+<div class="overlay" id="records-overlay">
+  <div class="overlay-box">
+    <button class="ip-close" onclick="document.getElementById('records-overlay').style.display='none'">✕</button>
+    <div class="ov-title">🏆 ТАБЛИЦА РЕКОРДОВ</div>
+    <table class="records-table"><thead><tr><th>#</th><th>Игрок</th><th>Баланс</th><th>Ранг</th><th>Дата</th></tr></thead>
+      <tbody id="records-body"></tbody></table>
+    <button class="btn-ov btn-ov-outline" style="margin-top:12px" onclick="document.getElementById('records-overlay').style.display='none'">ЗАКРЫТЬ</button>
+  </div>
+</div>
+
+<div id="event-banner"></div>
+<div id="info-panel">
+  <button class="ip-close" onclick="closeInfo()">✕</button>
+  <div class="ip-title" id="info-title">—</div>
+  <div id="info-body"></div>
+</div>
+<div id="notif" class="notif"></div>
+
+<div class="overlay" id="stats-overlay">
+  <div class="overlay-box" style="max-width:520px">
+    <button class="ip-close" onclick="document.getElementById('stats-overlay').style.display='none'">✕</button>
+    <div class="ov-title">📊 СТАТИСТИКА СТАНЦИИ</div>
+    <div class="stats-tabs">
+      <button class="stats-tab active" onclick="switchStatsTab('ach')">🏆 Достижения</button>
+      <button class="stats-tab" onclick="switchStatsTab('eco')">🌿 Эко-вклад</button>
+      <button class="stats-tab" onclick="switchStatsTab('chain')">⚡ Цепочка энергии</button>
+    </div>
+    <div class="stats-panel active" id="stats-ach">
+      <div id="ach-list"></div>
+    </div>
+    <div class="stats-panel" id="stats-eco">
+      <div class="eco-counter" style="margin-bottom:12px">
+        <div class="eco-cell"><div class="eco-val" id="eco-co2">0</div><div class="eco-label">кг CO₂ сэкономлено</div></div>
+        <div class="eco-cell"><div class="eco-val" id="eco-trees">0</div><div class="eco-label">🌳 деревьев-эквивалент</div></div>
+        <div class="eco-cell"><div class="eco-val" id="eco-kwh">0</div><div class="eco-label">кВт⋅ч суммарно</div></div>
+      </div>
+      <div style="font-size:.7rem;color:var(--dim);line-height:1.7;background:var(--bg3);padding:8px;border-radius:4px">
+        <b style="color:var(--green)">Как считается?</b><br>
+        • 1 кВт⋅ч солнечной энергии = −0.5 кг CO₂ vs угольная ТЭЦ<br>
+        • 1 дерево поглощает ≈22 кг CO₂ в год<br>
+        • Твоя станция заменяет <span id="eco-coaldays" class="v-m">0</span> дней работы угольной электростанции мощностью 1 кВт
+      </div>
+    </div>
+    <div class="stats-panel" id="stats-chain">
+      <div id="energy-chain">
+        <div class="chain-row" id="chain-sun"><span class="chain-icon">☀️</span><span class="chain-arrow">↓</span><span class="chain-label">Солнце</span><div class="chain-bar"><div class="chain-fill" id="cf-sun" style="background:#f59e0b;width:0%"></div></div></div>
+        <div class="chain-row" id="chain-panel"><span class="chain-icon">⬛</span><span class="chain-arrow">↓</span><span class="chain-label">Панели</span><div class="chain-bar"><div class="chain-fill" id="cf-panel" style="background:#3b82f6;width:0%"></div></div></div>
+        <div class="chain-row" id="chain-inv"><span class="chain-icon">⚡</span><span class="chain-arrow">↓</span><span class="chain-label">Инвертор</span><div class="chain-bar"><div class="chain-fill" id="cf-inv" style="background:#8b5cf6;width:0%"></div></div></div>
+        <div class="chain-row" id="chain-batt"><span class="chain-icon">🔋</span><span class="chain-arrow">↓</span><span class="chain-label">Батарея</span><div class="chain-bar"><div class="chain-fill" id="cf-batt" style="background:#22c55e;width:0%"></div></div></div>
+        <div class="chain-row" id="chain-grid"><span class="chain-icon">🏙</span><span class="chain-arrow"> </span><span class="chain-label">Сеть</span><div class="chain-bar"><div class="chain-fill" id="cf-grid" style="background:#f59e0b;width:0%"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="lab-pw-overlay">
+  <div class="overlay-box" style="max-width:320px;text-align:center">
+    <button class="ip-close" onclick="document.getElementById('lab-pw-overlay').style.display='none'">✕</button>
+    <div class="ov-title">🔐 Доступ в лабораторию</div>
+    <div style="font-size:.78rem;color:var(--dim);margin-bottom:14px">Введите пароль для входа</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">
+      <input type="password" id="lab-pw-input" maxlength="4" placeholder="••••"
+        style="font-family:'Orbitron',sans-serif;font-size:1.4rem;width:90px;text-align:center;background:var(--bg3);border:2px solid var(--border);border-radius:4px;color:var(--amber);padding:6px"
+        onkeydown="if(event.key==='Enter')checkLabPw()">
+      <button class="btn-ov" onclick="checkLabPw()">ВОЙТИ</button>
+    </div>
+    <div id="lab-pw-err" style="font-size:.72rem;color:var(--red);display:none">Неверный пароль</div>
+  </div>
+</div>
+
+<div id="robot-bubble">
+  <div id="robot-text">Привет! Я помогу тебе в первый день. Начни с покупки панели — нажми кнопку <b style="color:var(--amber)">«₽800»</b> в магазине справа! 👇</div>
+  <div class="robot-btns">
+    <button class="robot-btn" onclick="robotNext()">Далее →</button>
+    <button class="robot-btn" onclick="closeRobot()">Понятно ✓</button>
+  </div>
+</div>
+
+<script>
+// ══════ ДАННЫЕ ══════
+const NORM=(0.40*10+1.00*25+0.35*15)/60;
+const TICK=100;
+const PHASES=[{name:'Утро',dur:10,mult:0.40},{name:'День',dur:25,mult:1.00},{name:'Вечер',dur:15,mult:0.35},{name:'Ночь',dur:10,mult:0.00}];
+const PANELS_D={
+  poly:{name:'Поликристаллическая',nameEn:'Poly-Si',icon:'⬛',price:800,power:150,maint:40,tempCoef:0.004,cssClass:'poly',desc:'Состоит из множества кристаллов кремния. Синеватая мозаика.',pros:['Доступная цена','Надёжная технология','Хорошо при рассеянном свете'],cons:['Чуть ниже КПД чем моно','Больше площади для той же мощности']},
+  mono:{name:'Монокристаллическая',nameEn:'Mono-Si',icon:'◆',price:2200,power:220,maint:65,tempCoef:0.0045,cssClass:'mono',desc:'Единый монокристалл кремния. Тёмная однородная поверхность.',pros:['Наивысший КПД','Лучшая мощность на площадь','25+ лет службы'],cons:['Самая высокая цена','Сильнее теряет при нагреве −0.45%/°C']},
+  thinfilm:{name:'Тонкоплёночная',nameEn:'Thin-Film CdTe',icon:'▬',price:1500,power:175,maint:50,tempCoef:0.0025,cssClass:'thinfilm',cloudBonus:0.15,desc:'Аморфный кремний/CdTe. Широкий спектр поглощения.',pros:['+15% при облачной погоде','Минимальный темп. штраф −0.25%/°C','Лёгкий вес'],cons:['Ниже КПД при ярком солнце','Быстрее деградирует']},
+  tracker:{name:'Панель-трекер',nameEn:'Solar Tracker',icon:'⊕',price:5000,power:285,maint:120,tempCoef:0.004,cssClass:'tracker',autoTilt:true,desc:'Механический трекер. Угол всегда оптимален автоматически.',pros:['Авто-угол = максимум выработки','285 кВт⋅ч/сут — максимум'],cons:['Самая дорогая (₽5000)','Высокое обслуживание ₽120/сут']}
+};
+const BATTS_D={
+  small:{name:'Малый',nameEn:'Small Battery',price:2000,cap:500,maint:30,desc:'500 кВт⋅ч. Компактный буфер.',pros:['Доступная цена'],cons:['Малая ёмкость']},
+  medium:{name:'Средний',nameEn:'Medium Battery',price:4500,cap:1200,maint:60,desc:'1 200 кВт⋅ч. Оптимальное соотношение.',pros:['Хорошая ёмкость'],cons:['Умеренное обслуживание']},
+  large:{name:'Большой',nameEn:'Large Battery',price:8000,cap:2500,maint:100,desc:'2 500 кВт⋅ч. Промышленный накопитель.',pros:['Максимальная ёмкость'],cons:['Высокая стоимость']}
+};
+const UPGRADES_D={
+  inverter:{name:'Инвертор MPPT',nameEn:'MPPT Inverter',price:3500,effect:'+15% к КПД',bonus:0.15,desc:'MPPT отслеживает точку максимальной мощности.',pros:['+15% навсегда','Улучшает все панели'],cons:['Разовая высокая стоимость']},
+  clean:{name:'Очистка панелей',nameEn:'Panel Cleaning',price:400,effect:'dirtAge = 0',desc:'Профессиональная мойка. Убирает весь штраф грязи.',pros:['Мгновенный эффект'],cons:['Разовый — грязь копится снова']},
+  service:{name:'Сервис (антидеградация)',nameEn:'Panel Service',price:600,effect:'Деградация → 0%',desc:'Полная замена деградировавших ячеек. Восстанавливает 100% мощности.',pros:['Восстанавливает потери от деградации'],cons:['Дороже очистки']}
+};
+const WX={'ясно':{mult:1.00,icon:'☀️',optAngle:45,tMin:28,tMax:38,cloudType:false},'пыль':{mult:0.85,icon:'🌫️',optAngle:45,tMin:26,tMax:35,cloudType:false},'облачно':{mult:0.75,icon:'⛅',optAngle:30,tMin:18,tMax:26,cloudType:true},'туман':{mult:0.65,icon:'🌁',optAngle:20,tMin:12,tMax:20,cloudType:true},'пасмурно':{mult:0.55,icon:'☁️',optAngle:20,tMin:10,tMax:18,cloudType:true},'дождь':{mult:0.35,icon:'🌧️',optAngle:15,tMin:8,tMax:15,cloudType:true}};
+const TILT_OPTS=[15,30,45,60,75];
+const TILT_HINTS={'ясно':'Доминирует прямое излучение. Под каким углом лучи падают перпендикулярно?','пыль':'Прямое излучение ослаблено пылью, но всё ещё основное.','облачно':'Смешанное освещение. Оптимум ниже чем в ясный день.','туман':'Весь свет рассеянный — равномерно со всего неба.','пасмурно':'Весь свет рассеянный — равномерно со всего неба.','дождь':'Небольшой угол оптимален — интенсивность минимальна.'};
+const EVENTS_D=[
+  {id:'dust_storm',type:'bad',name:'Пыльная буря',icon:'🌪️',desc:'−10% эффективности!',effMod:-0.10},
+  {id:'subsidy',type:'good',name:'Госсубсидия',icon:'🏛️',desc:'Скидка 20% на панели!',panelDiscount:0.20},
+  {id:'price_surge',type:'good',name:'Рост цен на энергию',icon:'📈',desc:'Цена ×1.4!',priceMult:1.4},
+  {id:'breakdown',type:'bad',name:'Поломка',icon:'🔧',desc:'−₽500 и −5% КПД.',moneyLoss:500,effMod:-0.05},
+  {id:'perfect_day',type:'good',name:'Идеальный день',icon:'✨',desc:'+25% КПД!',effMod:0.25},
+  {id:'solar_act',type:'good',name:'Солнечная активность',icon:'🌞',desc:'+12% КПД!',effMod:0.12},
+  {id:'inspection',type:'good',name:'Инспекция',icon:'🏅',desc:'+₽1 000!',moneyGain:1000}
+];
+const EVENT_CHANCE=0.30;
+
+// Карта препятствий
+const OBSTACLE_TYPES=['tree','building','road'];
+const OBSTACLE_ICONS={tree:'🌳',building:'🏢',road:'🛣️'};
+const MAX_PANELS=100;
+function getNeighbors(idx){
+  const r=Math.floor(idx/10),c=idx%10,nb=[];
+  [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{
+    const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<10&&nc>=0&&nc<10)nb.push(nr*10+nc);
+  });
+  return nb;
+}
+
+// Препятствия: 10–18 случайных слотов на 100 ячеек
+function genObstacles(){
+  const obs={};
+  const count=10+Math.floor(Math.random()*8); // 10–18
+  const slots=Array.from({length:MAX_PANELS},(_,i)=>i).sort(()=>Math.random()-.5).slice(0,count);
+  slots.forEach(i=>{obs[i]=OBSTACLE_TYPES[Math.floor(Math.random()*OBSTACLE_TYPES.length)]});
+  return obs;
+}
+
+const PRICE_BASE=6,PRICE_VOLATILITY=0.40;
+const DENSITY_THRESHOLD=40, DENSITY_PENALTY=0.01;
+const SUPPLY_PANEL_STEP=10, SUPPLY_PENALTY=0.02;
+const BATT_DAILY_SELL_RATE=0.80,BATT_DISCHARGE_RATE_PER_SEC=40;
+const DEGRADE_PER_DAY=0.001,DEGRADE_MAX=0.05; // −0.1%/день макс −5%
+const SHADE_PENALTY=0.40;
+
+// Достижения
+const ACHIEVEMENTS=[
+  {id:'first_kwh',icon:'🌱',name:'Первый киловатт',desc:'Выработай 100 кВт⋅ч',check:s=>s.totalEnergy>=100},
+  {id:'engineer',icon:'⚡',name:'Инженер',desc:'5 000 кВт⋅ч суммарно',check:s=>s.totalEnergy>=5000},
+  {id:'energetic',icon:'🏭',name:'Энергетик',desc:'10 000 кВт⋅ч суммарно',check:s=>s.totalEnergy>=10000},
+  {id:'magnate',icon:'☀',name:'Магнат',desc:'20 000 кВт⋅ч суммарно',check:s=>s.totalEnergy>=20000},
+  {id:'clean_freak',icon:'🧹',name:'Чистюля',desc:'Купи очистку 3 раза',check:s=>s.cleanCount>=3},
+  {id:'quiz_master',icon:'🎓',name:'Мастер физики',desc:'5 правильных ответов подряд',check:s=>s.maxStreak>=5},
+  {id:'battery_strat',icon:'🔋',name:'Стратег',desc:'Продай 500+ кВт⋅ч из батареи за день',check:s=>s.maxBattSold>=500},
+  {id:'no_dirt',icon:'✨',name:'Без грязи',desc:'Завершить день без штрафа загрязнения',check:s=>s.cleanDays>=1},
+  {id:'eco_hero',icon:'🌿',name:'Эко-герой',desc:'Выполни цель дня без сервиса',check:s=>s.goalDoneClean},
+  {id:'investor',icon:'💎',name:'Инвестор',desc:'Купи большой аккумулятор',check:s=>s.batteries.includes('large')},
+  {id:'perfect_quiz',icon:'🏅',name:'Гений',desc:'10 правильных ответов подряд',check:s=>s.maxStreak>=10},
+];
+
+const SCENARIOS_D=[
+  ['ясно','ясно','ясно','облачно','ясно','ясно','облачно','ясно','ясно','ясно'],
+  ['облачно','облачно','ясно','ясно','дождь','облачно','ясно','ясно','ясно','ясно'],
+  // ... (для краткости оставлены все те же сценарии, они работают так же)
+  ['ясно','ясно','ясно','ясно','ясно','ясно','ясно','ясно','ясно','ясно'],
+  ['пасмурно','облачно','ясно','облачно','пасмурно','ясно','облачно','ясно','пасмурно','ясно'],
+  ['дождь','облачно','пасмурно','ясно','ясно','облачно','дождь','ясно','облачно','ясно'],
+  ['ясно','пыль','ясно','облачно','ясно','пыль','ясно','облачно','ясно','ясно'],
+  ['туман','ясно','ясно','облачно','ясно','туман','ясно','ясно','облачно','ясно'],
+  ['облачно','пасмурно','дождь','облачно','ясно','ясно','пасмурно','облачно','ясно','ясно'],
+  ['ясно','ясно','облачно','облачно','пасмурно','ясно','ясно','облачно','ясно','ясно'],
+  ['дождь','дождь','облачно','ясно','ясно','ясно','облачно','ясно','ясно','ясно'],
+  ['ясно','облачно','ясно','облачно','ясно','облачно','ясно','облачно','ясно','ясно'],
+  ['пасмурно','пасмурно','облачно','ясно','ясно','облачно','ясно','пасмурно','ясно','ясно'],
+  ['ясно','ясно','ясно','облачно','облачно','ясно','ясно','облачно','ясно','ясно'],
+  ['туман','облачно','пасмурно','ясно','ясно','облачно','ясно','туман','ясно','ясно'],
+  ['ясно','ясно','пыль','облачно','ясно','ясно','пыль','облачно','ясно','ясно'],
+  ['облачно','ясно','облачно','ясно','облачно','ясно','облачно','ясно','ясно','ясно'],
+  ['пасмурно','облачно','ясно','ясно','облачно','пасмурно','ясно','ясно','облачно','ясно'],
+  ['ясно','дождь','облачно','ясно','ясно','облачно','дождь','ясно','ясно','ясно'],
+  ['ясно','ясно','облачно','пасмурно','ясно','ясно','облачно','ясно','ясно','ясно'],
+  ['дождь','пасмурно','облачно','ясно','ясно','ясно','облачно','пасмурно','ясно','ясно']
+];
+const RANKS=[{min:0,stars:1,rank:'НОВИЧОК'},{min:15000,stars:2,rank:'СТАЖЁР'},{min:35000,stars:3,rank:'СПЕЦИАЛИСТ'},{min:70000,stars:4,rank:'ЭКСПЕРТ'},{min:120000,stars:5,rank:'МАГНАТ ЭНЕРГИИ'}];
+const DIRT_STEP=3,DIRT_PENALTY_STEP=0.05,DIRT_MAX_PENALTY=0.15;
+const START_MONEY=5000,TEMP_BASE=25,TEMP_COEF=0.004;
+const GOAL_REWARD=500;
+const PRICE_UPDATE_INTERVAL=10;
+function getScenarioRating(i){const avg=SCENARIOS_D[i].reduce((s,w)=>s+WX[w].mult,0)/SCENARIOS_D[i].length;return avg>=0.80?'⭐⭐⭐':avg>=0.65?'⭐⭐':'⭐'}
+
+// Блок 1: Основы физики
+const QUIZ_POOL=[
+  {q:'Какое главное превращение энергии происходит внутри солнечной панели?',a:['Световая энергия превращается в электрическую','Тепловая энергия превращается в механическую','Электрическая энергия превращается в световую','Химическая энергия превращается в тепловую'],c:0,e:'Солнечная панель — это фотоэлектрический преобразователь: фотоны света выбивают электроны из полупроводника, создавая электрический ток.'},
+  {q:'В каких единицах мы измеряем электрическую мощность нашей станции?',a:['Ватты (Вт) и Киловатты (кВт)','Вольты (В)','Амперы (А)','Джоули (Дж)'],c:0,e:'Мощность — это скорость производства энергии. Она измеряется в Ваттах (Вт) или Киловаттах (кВт). 1 кВт = 1000 Вт.'},
+  {q:'Какой ток изначально выдаёт солнечная панель, когда на неё падает свет?',a:['Постоянный (DC)','Переменный (AC)','Индукционный','Статический'],c:0,e:'Солнечные панели вырабатывают постоянный ток (DC — Direct Current). Именно поэтому нам нужен инвертор для преобразования его в переменный.'},
+  {q:'Зачем на нашей ферме обязательно нужен инвертор?',a:['Чтобы превращать постоянный ток от панелей в переменный для обычной розетки','Чтобы охлаждать панели в сильную жару','Чтобы накапливать энергию на ночь','Чтобы панели автоматически поворачивались за солнцем'],c:0,e:'Инвертор (MPPT) преобразует постоянный ток панелей в переменный, который используется в домах и передаётся в электросеть.'},
+  {q:'Почему большинство солнечных панелей делают тёмными (синими или чёрными)?',a:['Тёмные цвета лучше поглощают свет, а светлые его отражают','Это естественный цвет стекла при нагревании','Чтобы они не слепили пролетающих птиц','Чёрный цвет лучше проводит электрический ток'],c:0,e:'Тёмные цвета поглощают больше световой энергии. Белые и светлые поверхности отражают свет, не давая ему превратиться в электричество.'},
+  {q:'Как называется невидимая частица света, которая «выбивает» электроны внутри панели?',a:['Фотон','Протон','Нейтрон','Молекула'],c:0,e:'Фотон — квант электромагнитного излучения. Именно фотоны, ударяя по атомам кремния, создают фотоэффект и заставляют электроны двигаться.'},
+  {q:'Из какого материала сделана начинка 95% солнечных панелей в мире?',a:['Кремний','Углерод','Медь','Алюминий'],c:0,e:'Кремний (Si) — полупроводник с нужными свойствами для фотоэффекта. Он дешёв, долговечен и эффективен для преобразования света в ток.'},
+  {q:'Что такое КПД (Коэффициент полезного действия) солнечной панели?',a:['Процент света, который панель смогла превратить в электричество','Максимальная температура, которую выдержит панель','Срок службы панели в годах','Скорость, с которой электроны бегут по проводам'],c:0,e:'КПД показывает эффективность преобразования. Если КПД = 20%, то из 100% падающей световой энергии панель превращает в электричество только 20%.'},
+  {q:'В чём измеряется количество выработанной энергии (то, за что мы платим по счётчику)?',a:['Киловатт-часы (кВт⋅ч)','Ватты в секунду (Вт/с)','Вольты (В)','Омы (Ом)'],c:0,e:'Киловатт-час (кВт⋅ч) — это энергия, которую устройство мощностью 1 кВт производит за 1 час. Это стандартная единица счётчика.'},
+  {q:'Если мы соединим две панели «паровозиком» (последовательно), что произойдёт?',a:['Сложится их напряжение, а сила тока останется прежней','Сложится сила тока, а напряжение останется прежним','Панели сгорят от перегрузки','Ничего не изменится'],c:0,e:'При последовательном соединении напряжения складываются (как батарейки в фонарике), а сила тока остаётся той же.'},
+  // Блок 2: Углы и движение Солнца
+  {q:'Под каким углом солнечные лучи должны падать на поверхность панели для максимума энергии?',a:['Перпендикулярно (под углом 90 градусов к поверхности)','Вдоль поверхности (под углом 0 градусов)','Под углом 45 градусов к поверхности','Строго сзади панели'],c:0,e:'Максимальная мощность достигается при перпендикулярном падении лучей (90° к поверхности). Cos(0°) = 1, что означает 100% мощности.'},
+  {q:'Если в ясный день идеальный угол наклона 45°, что будет при установке панели вертикально (на 90°)?',a:['Выработка упадёт, потому что лучи будут скользить по стеклу','Панель перегреется и отключится','Выработка вырастет, так как панель станет ближе к солнцу','Ничего не изменится, угол не важен в ясный день'],c:0,e:'Чем сильнее лучи скользят по поверхности, тем меньше энергии передаётся. Формула: E = E₀·cos(θ). При большом отклонении косинус становится меньше.'},
+  {q:'Что такое солнечный трекер, который в игре стоит 5000 рублей?',a:['Умный механизм, который сам крутит панель вслед за солнцем','Приложение на телефоне для прогноза погоды','Прибор, который следит за загрязнением стекла','Мощный аккумулятор для хранения энергии'],c:0,e:'Солнечный трекер — это электромеханическая система, которая поворачивает панели, всегда направляя их перпендикулярно солнцу. КПД вырастает на 25–40%.'},
+  {q:'Куда нужно направить неподвижную солнечную панель в Северном полушарии?',a:['На юг','На север','На восток','Вертикально вверх'],c:0,e:'В Северном полушарии солнце всегда движется по южной части неба. Поэтому панели смотрят на юг, чтобы получать максимум солнечного света.'},
+  {q:'Почему утром и вечером станция вырабатывает меньше энергии, чем в полдень?',a:['Солнце стоит низко, лучи падают под острым углом и проходят через толстый слой атмосферы','Панели ещё не успели согреться','Утром и вечером солнце светит другим цветом','Из-за выпадения утренней росы'],c:0,e:'Низкое солнце означает: 1) лучи падают под острым углом (cos θ мал), 2) путь через атмосферу длиннее, больше поглощения и рассеяния.'},
+  {q:'Чему равен косинус нуля градусов (когда луч падает идеально ровно на панель)?',a:['1 (Это 100% мощности)','0 (Мощности нет)','0.5 (Половина мощности)','-1 (Ток течёт в обратную сторону)'],c:0,e:'cos(0°) = 1. Это означает, что при идеально перпендикулярном падении лучей панель работает на 100% своей мощности.'},
+  {q:'В игре есть формула E = E0 * cos(θ). Что значит этот косинус?',a:['Чем сильнее панель отвёрнута от солнца, тем меньше энергии она ловит','Это поправка на температуру воздуха','Это скорость ветра, охлаждающего панель','Это уровень заряда аккумулятора'],c:0,e:'Косинус описывает, какую долю световой мощности панель «захватывает». При θ=0° (перпендикулярно) — всю. При θ=60° — только половину (cos 60°=0.5).'},
+  {q:'Если мы поставили панель горизонтально (плашмя), когда она даст больше всего энергии?',a:['Летом в полдень, когда солнце прямо над головой','Зимой утром','Летом на закате','Осенью в дождь'],c:0,e:'Горизонтальная панель работает хорошо только когда солнце в зените. В наших широтах это редкость, но летом в полдень солнце поднимается высоко.'},
+  {q:'Почему в космосе панели работают эффективнее, чем на Земле?',a:['Там нет атмосферы, которая рассеивает и поглощает лучи','В космосе панели делают из золота','Там холодно, поэтому КПД всегда 100%','В космосе солнце светит со всех сторон одновременно'],c:0,e:'Атмосфера поглощает и рассеивает около 30% солнечной энергии. В космосе все 100% солнечного излучения достигают панели.'},
+  {q:'Зачем в игре мы меняем угол наклона вручную?',a:['Потому что весной солнце высоко, а зимой низко, и угол нужно подстраивать','Чтобы сбрасывать пыль с панелей','Чтобы панели не сдуло ветром','Чтобы не слепить соседей бликами'],c:0,e:'Высота солнца над горизонтом меняется по сезонам. Летом оптимален крутой угол, зимой — пологий. Подстраивая угол, мы всегда стараемся поймать лучи перпендикулярно.'},
+  // Блок 3: Погода и тени
+  {q:'Что такое «рассеянный» (диффузный) свет?',a:['Свет, который прошёл через облака и теперь падает со всего неба','Свет от мощного фонарика','Прямые лучи солнца в безоблачный день','Свет, который отражается от земли'],c:0,e:'Облака рассеивают солнечный свет во все стороны. В итоге источником становится всё небо целиком, а не одна точка — солнце.'},
+  {q:'Почему в пасмурный день панель выгоднее положить более плоско (угол 20–30°)?',a:['Чтобы панель «смотрела» на всё небо сразу и ловила рассеянный свет','Чтобы капли дождя быстрее скатывались','В пасмурный день угол вообще не влияет на выработку','Чтобы панель не переохладилась'],c:0,e:'При рассеянном свете выгоднее «видеть» как можно больше неба. Более плоская панель смотрит на весь небосвод, а не на одну точку.'},
+  {q:'Как тень от соседнего дерева влияет на солнечную панель?',a:['Мощность резко падает, даже если затенён лишь небольшой кусочек','Выработка падает ровно на столько, сколько процентов панели в тени','Тень полезна, она охлаждает панель','Панель начинает забирать энергию из сети'],c:0,e:'В последовательной цепи ячеек одна затенённая ячейка ограничивает весь ток. Эффект непропорционален: маленькая тень = большая потеря.'},
+  {q:'Чем тонкоплёночные панели (в игре — зелёные) лучше обычных в пасмурную погоду?',a:['Они лучше справляются с пасмурной погодой и ловят рассеянный свет','Они самые дешёвые','Они выдают больше всего энергии в ясный день','Их никогда не нужно мыть'],c:0,e:'Тонкоплёночные панели имеют более широкий спектр чувствительности. Они эффективнее работают с рассеянным и диффузным светом.'},
+  {q:'Если в игре началась пыльная буря, почему угол наклона лучше оставить оптимальным для солнца?',a:['Пыль делает свет тусклым, но лучи всё равно идут от солнца','Пыль работает как линза и усиливает свет','Пыль заряжает панели статическим электричеством','В пыльную бурю панели отключаются автоматически'],c:0,e:'Пыльная буря снижает интенсивность, но не меняет направление солнечного света. Оптимальный угол остаётся тем же.'},
+  {q:'Какая погода в игре даёт самый сильный штраф к выработке?',a:['Сильный ливень','Жаркий безоблачный день','Лёгкая облачность','Туман'],c:0,e:'Дождь — самая плохая погода для солнечных панелей: плотные тучи блокируют большую часть солнечного света.'},
+  {q:'Если небо затянуто плотными тучами, будет ли панель давать ток?',a:['Да, но очень мало (около 10–20% от максимума)','Нет, без прямых лучей электричество не вырабатывается','Да, ток будет таким же, как в ясный день','Панель будет разряжать аккумуляторы'],c:0,e:'Панели работают от любого света, в том числе рассеянного. Но мощность при сплошной облачности значительно ниже, чем в ясный день.'},
+  {q:'Почему зимой на заснеженном поле панели могут давать отличную выработку?',a:['Белый снег работает как зеркало и отражает свет на панели','Снег согревает провода','Зимой солнце светит ярче','Зимой не бывает облаков'],c:0,e:'Снег — отличный отражатель. Альбедо снега достигает 80–90%. Отражённый свет попадает на нижние части панелей, увеличивая выработку.'},
+  {q:'Что нужно делать, чтобы пыль не «съедала» 15% мощности нашей станции?',a:['Вызывать бригаду для мойки панелей','Поворачивать панели вниз на ночь','Намазать стекло маслом','Построить высокий забор вокруг станции'],c:0,e:'Загрязнение стекла блокирует свет. Регулярная мойка панелей — обязательная часть обслуживания станции.'},
+  {q:'Почему строить панели вплотную к зданиям на карте — плохая идея?',a:['Здания будут отбрасывать тень на наши панели','Корни зданий разрушат фундамент','Они заберут себе всё электричество','Здания притягивают молнии'],c:0,e:'Любой объект, стоящий выше панели, будет отбрасывать тень при определённом положении солнца. Тень резко снижает выработку.'},
+  // Блок 4: Температура и износ
+  {q:'Влияет ли сильная жара (+40°C) на работу солнечной панели?',a:['Да, при сильном нагреве эффективность панели падает','Да, чем жарче, тем больше электричества','Нет, панелям важен только свет, а не температура','При +40°C стекло панели плавится'],c:0,e:'Кремниевые панели имеют отрицательный температурный коэффициент. При нагреве выше 25°C мощность снижается примерно на 0.4% за каждый градус.'},
+  {q:'При какой температуре воздуха панели проходят заводские испытания?',a:['+25 °C','0 °C','+100 °C','-50 °C'],c:0,e:'Стандартные условия испытаний (STC): температура 25°C, освещённость 1000 Вт/м², спектр AM1.5. Вся паспортная мощность указана для этих условий.'},
+  {q:'Какой физический параметр панели снижается при её сильном нагреве?',a:['Падает электрическое напряжение','Уменьшается размер панели','Исчезают электроны','Ток начинает течь в обратную сторону'],c:0,e:'При нагреве усиливается тепловое движение атомов, что мешает электронам двигаться направленно. В результате напряжение (и мощность) падает.'},
+  {q:'Зима, мороз -20°C и яркое солнце. Как будет работать панель?',a:['Великолепно! Холод повышает её КПД, выработка будет высокой','Плохо, на морозе электроны замерзают','Она вообще не включится из-за холода','Стекло треснет от перепада температур'],c:0,e:'Холод улучшает работу кремниевых панелей! Низкая температура снижает тепловые потери. При морозе и ярком солнце — это почти идеальные условия.'},
+  {q:'В чём минус монокристаллических панелей летом?',a:['Они сильнее других теряют мощность при перегреве','Они выгорают на солнце','Их нужно поливать водой каждый час','Они привлекают тучи'],c:0,e:'Монокристаллические панели имеют самый высокий КПД, но и наибольший температурный коэффициент. Летом в жару они теряют больше мощности, чем другие типы.'},
+  {q:'Зачем на задней стороне некоторых панелей делают алюминиевую раму и рёбра?',a:['Чтобы панель быстрее остывала на ветру','Для красоты и дизайна','Чтобы панель было удобнее крепить к крыше','Чтобы защитить от птиц'],c:0,e:'Алюминий хорошо проводит тепло. Рёбра увеличивают площадь охлаждения, ускоряя теплообмен с воздухом и снижая рабочую температуру панели.'},
+  {q:'Что происходит внутри панели, когда она сильно нагревается?',a:['Хаотичное движение атомов мешает электронам бежать по цепи','Электроны испаряются с поверхности','Полупроводник превращается в изолятор','Заряд полностью переходит в тепло'],c:0,e:'При высокой температуре тепловые колебания решётки кремния усиливаются. Эти колебания «мешают» электронам, снижая их подвижность и напряжение.'},
+  {q:'Что такое «деградация» панелей, которую мы исправляем в игре?',a:['Медленное старение материалов от солнца, снижающее мощность','Когда панель покрывается льдом','Процесс, когда панель забывают включить в розетку','Снижение цены на электроэнергию на бирже'],c:0,e:'Ультрафиолетовое излучение, перепады температур и влажность постепенно разрушают структуру кремния и контактов. Типичная деградация — 0.5–1% в год.'},
+  {q:'Если мы поставим панель на крыше без зазора для воздуха, что произойдёт?',a:['Она перегреется от крыши, и её КПД упадёт','Ничего страшного, ей будет теплее','Она будет работать в 2 раза лучше','Ветер нужен только ветрякам'],c:0,e:'Крыша нагревается на солнце. Без зазора тепло передаётся панели снизу. Панель перегревается, КПД падает. Зазор 10–15 см позволяет воздуху охлаждать её.'},
+  {q:'Какой «штраф» за жару обычно имеют кремниевые панели?',a:['Минус ~0.4% мощности за каждый градус выше 25°C','Минус 10% мощности за каждый градус','Минус 50% мощности летом всегда','Температура снижает только срок службы'],c:0,e:'Стандартный температурный коэффициент кремниевых панелей составляет около −0.4%/°C. При +45°C (на 20° выше нормы) потеря составит примерно 8%.'},
+  // Блок 5: Экономика и Экология
+  {q:'Зачем в игре мы ставили аккумуляторы?',a:['Чтобы копить энергию и продавать её, когда цена на бирже выше','Чтобы панелям было откуда брать энергию ночью для обогрева','Чтобы утяжелить станцию и защитить от ветра','Чтобы фильтровать ток от грязи'],c:0,e:'Аккумуляторы позволяют накопить дешёвую «дневную» энергию и продать её вечером, когда спрос и цена выше. Это и есть энергетический арбитраж.'},
+  {q:'Что такое функция MPPT в нашем инверторе?',a:['Алгоритм, который ищет идеальный режим для выжимания максимума мощности','Программа, которая моет панели','Кнопка отключения станции при пожаре','Система предсказания погоды'],c:0,e:'MPPT (Maximum Power Point Tracking) — алгоритм, непрерывно подбирающий оптимальное напряжение нагрузки, чтобы снимать с панелей максимально возможную мощность.'},
+  {q:'Какой газ солнечные станции НЕ выбрасывают в атмосферу (в отличие от ТЭЦ)?',a:['Углекислый газ (CO₂)','Кислород (O₂)','Водород (H₂)','Азот (N₂)'],c:0,e:'Тепловые электростанции сжигают топливо и выбрасывают CO₂. Солнечные панели производят электричество без сгорания и без выброса парниковых газов.'},
+  {q:'Если аккумулятор полон, а солнце светит, что выгодно сделать в игре?',a:['Продавать энергию напрямую в сеть по текущей цене','Выключить панели','Купить ещё панелей','Спрятать панели в тень'],c:0,e:'Когда аккумулятор заполнен, накапливать некуда. Выгодно сразу продавать всю вырабатываемую энергию в сеть.'},
+  {q:'Почему поликристаллические панели (синие) популярны, хотя их КПД ниже?',a:['Они намного дешевле в производстве','Они вырабатывают энергию даже ночью','Они никогда не ломаются','Синий цвет лучше отпугивает вредителей'],c:0,e:'Поликристаллический кремний проще и дешевле в производстве, чем монокристаллический. При меньшей стоимости они окупаются быстрее даже с чуть меньшим КПД.'},
+  {q:'Если панель выдаёт мощность 200 Вт, сколько энергии она даст за 5 часов солнца?',a:['1000 Вт⋅ч (или 1 кВт⋅ч)','40 Вт⋅ч','1000 Ватт','5000 кВт⋅ч'],c:0,e:'Энергия = Мощность × Время. 200 Вт × 5 ч = 1000 Вт⋅ч = 1 кВт⋅ч. Именно столько будет записано в вашем счётчике.'},
+  {q:'Почему цена на электричество на бирже постоянно меняется?',a:['Вечером все включают технику, спрос растёт, и цена повышается','Цену меняют броском кубика на электростанции','Это зависит исключительно от температуры воздуха','Электричество портится со временем, поэтому дешевеет'],c:0,e:'Цена на электричество определяется балансом спроса и предложения. Вечером спрос резко растёт, цена повышается. Это и есть «пиковые часы».'},
+  {q:'Какой главный экологический плюс солнечной энергии?',a:['Она возобновляемая и не даёт вредных выхлопов','После службы панели испаряются без следа','Солнечные станции выделяют чистый кислород','Для их создания не нужны заводы'],c:0,e:'Солнечная энергия возобновляема (солнце не иссякнет) и в процессе выработки не производит выбросов CO₂ или других загрязнителей.'},
+  {q:'Что такое «перенасыщение рынка» в нашей игре?',a:['Когда энергии слишком много, и цена на неё падает','Когда аккумуляторы взрываются от переполнения','Когда провода не выдерживают напряжения','Когда солнце светит слишком ярко'],c:0,e:'Экономический закон: при избытке предложения цена падает. Если все фермы одновременно вырабатывают много энергии, её цена на бирже снижается.'},
+  {q:'Какая стратегия была самой выигрышной для финала игры?',a:['Следить за углом, чистить панели и продавать энергию на пике цены','Купить самые дорогие панели и просто ждать','Построить станцию в тени деревьев','Ничего не покупать, а просто копить стартовые деньги'],c:0,e:'Оптимальная стратегия: правильный угол (больше выработки), чистые панели (без штрафа −15%), продажа по пиковой цене (через аккумулятор) — вот три кита победы.'},
+];
+
+// ══════ УТИЛИТЫ ══════
+function fmt(n){return'₽'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function $(id){return document.getElementById(id)}
+function _set(id,v){const e=$(id);if(e)e.textContent=v}
+function notif(msg,type='info'){
+  const el=$('notif');el.textContent=msg;el.className='notif notif-'+type;el.style.opacity='1';
+  clearTimeout(el._t);el._t=setTimeout(()=>{el.style.opacity='0'},3000)
+}
+function showEventBanner(ev){
+  const b=$('event-banner');
+  b.innerHTML=ev.icon+' <b>'+ev.name+'</b> — '+ev.desc;
+  b.style.color=ev.type==='good'?'var(--green)':'var(--red)';
+  b.className='show';b.style.display='block';
+  clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('show');setTimeout(()=>{b.style.display='none'},400)},2500)
+}
+
+// ══════ СОСТОЯНИЕ ══════
+let S=null;
+function mkState(scenarioIdx,totalDays=10){
+  // For >10 days, tile/extend the scenario weather
+  const base=SCENARIOS_D[scenarioIdx];
+  let wxSchedule=[];
+  while(wxSchedule.length<totalDays){wxSchedule=wxSchedule.concat(base);}
+  wxSchedule=wxSchedule.slice(0,totalDays);
+  return{
+    money:START_MONEY,day:0,scenarioIdx,totalDays,wxSchedule,
+    phaseIdx:0,phaseElapsed:0,dayElapsed:0,running:false,
+    panels:new Array(MAX_PANELS).fill(null),
+    obstacles:genObstacles(),
+    batteries:[],storedEnergy:0,storeMode:false,
+    hasInverter:false,dirtAge:0,
+    degradePct:0,
+    todayWx:null,todayTemp:20,todayPrice:6,tiltAngle:45,
+    eventEffMod:0,eventPriceMult:1,panelDiscount:0,subsidyActive:false,activeEvent:null,
+    dayEnergy:0,dayIncome:0,dayMaint:0,
+    quizBonus:0,quizStreak:0,totalCorrect:0,maxStreak:0,
+    usedQuizIdx:new Set(),
+    goalTarget:0,goalDone:false,
+    priceTimer:0,
+    battSoldToday:0,isSelling:false,
+    totalEnergy:0,
+    maxBattSold:0,
+    cleanCount:0,
+    cleanDays:0,
+    goalDoneClean:false,
+    unlockedAchs:new Set(),
+    priceHistory:[],
+    history:[],log:[],
+    _interval:null
+  }
+}
+
+// ══════ РАСЧЁТЫ ══════
+function totalBattCap(){return S.batteries.reduce((s,k)=>s+BATTS_D[k].cap,0)}
+function totalMaint(){let m=0;S.panels.forEach(p=>{if(p)m+=PANELS_D[p].maint});S.batteries.forEach(b=>{m+=BATTS_D[b].maint});return m}
+function getDirtPenalty(){return Math.min(DIRT_MAX_PENALTY,Math.floor(S.dirtAge/DIRT_STEP)*DIRT_PENALTY_STEP)}
+function getTempPenalty(){return Math.max(0,(S.todayTemp-TEMP_BASE)*TEMP_COEF)}
+function panelCount(){return S.panels.filter(p=>p!==null).length}
+function getDensityPenalty(){return Math.max(0,panelCount()-DENSITY_THRESHOLD)*DENSITY_PENALTY}
+function getInverterBonus(){return S.hasInverter?UPGRADES_D.inverter.bonus:0}
+function getBaseEff(){return 1.0-getDensityPenalty()+getInverterBonus()+S.eventEffMod}
+function getFullEff(){return Math.max(0.05,getBaseEff()*(1-getDirtPenalty())*(1-getTempPenalty()))}
+function getTiltMult(panelType,wxKey){
+  if(PANELS_D[panelType].autoTilt)return 1.0;
+  return Math.max(0.35,Math.cos((S.tiltAngle-WX[wxKey].optAngle)*Math.PI/180))
+}
+function getThinBonus(pt,wx){return(pt==='thinfilm'&&WX[wx].cloudType)?1.15:1.0}
+function getShadePenalty(slotIdx){
+  const nb=getNeighbors(slotIdx);
+  const hasShade=nb.some(i=>S.obstacles[i]&&S.obstacles[i]!=='road');
+  return hasShade?SHADE_PENALTY:0;
+}
+function randPrice(){
+  const swing=(Math.random()*2-1)*PRICE_VOLATILITY;
+  return Math.max(1,Math.round((PRICE_BASE*(1+swing))*10)/10);
+}
+function getSupplyPenalty(){
+  const steps=Math.floor(Math.max(0,panelCount()-SUPPLY_PANEL_STEP)/SUPPLY_PANEL_STEP);
+  return Math.min(0.60,steps*SUPPLY_PENALTY);
+}
+function getEffectivePrice(){return S.todayPrice*(1-getSupplyPenalty())*(1+S.quizBonus)*S.eventPriceMult}
+function getBattDailySellLimit(){return totalBattCap()*BATT_DAILY_SELL_RATE}
+function randTemp(wx){const w=WX[wx];return w.tMin+Math.random()*(w.tMax-w.tMin)}
+function calcTickEnergy(){
+  if(!S.todayWx)return 0;
+  const wx=S.todayWx,wxMult=WX[wx].mult,phase=PHASES[S.phaseIdx],fullEff=getFullEff();
+  const degradeEff=1-S.degradePct;
+  let total=0;
+  S.panels.forEach((p,i)=>{
+    if(!p)return;
+    const tilt=getTiltMult(p,wx),thin=getThinBonus(p,wx);
+    const shade=1-getShadePenalty(i);
+    total+=PANELS_D[p].power*wxMult*tilt*thin*fullEff*degradeEff*shade*phase.mult*(TICK/1000/(60*NORM));
+  });
+  return Math.max(0,total)
+}
+function addLog(text,type='info'){
+  S.log.unshift({text,type});if(S.log.length>80)S.log.pop();
+  const el=$('log');if(!el)return;
+  const d=document.createElement('div');d.className='log-entry log-'+type;d.textContent=text;
+  el.prepend(d);while(el.children.length>60)el.removeChild(el.lastChild)
+}
+function checkAchievements(){
+  ACHIEVEMENTS.forEach(a=>{
+    if(!S.unlockedAchs.has(a.id)&&a.check(S)){
+      S.unlockedAchs.add(a.id);
+      notif(a.icon+' Достижение: '+a.name,'good');
+      addLog(a.icon+' Достижение разблокировано: '+a.name,'good');
+    }
+  });
+}
+
+// ══════ ДЕНЬ И ТИКИ ══════
+function startDay(){
+  S.day++;
+  S.todayWx=S.wxSchedule[S.day-1];
+  S.todayTemp=randTemp(S.todayWx);
+  S.eventEffMod=0;S.eventPriceMult=1;S.panelDiscount=0;S.subsidyActive=false;S.activeEvent=null;
+  if(Math.random()<EVENT_CHANCE){
+    const ev=EVENTS_D[Math.floor(Math.random()*EVENTS_D.length)];
+    S.activeEvent=ev;applyEvent(ev);
+    addLog('🎲 '+ev.name+': '+ev.desc,ev.type);
+    setTimeout(()=>showEventBanner(ev),200);
+  }
+  S.todayPrice=randPrice();
+  S.priceTimer=0;S.battSoldToday=0;S.isSelling=false;
+  const nomPower=S.panels.reduce((s,p)=>p?s+PANELS_D[p].power:s,0);
+  S.goalTarget=nomPower>0?Math.round(nomPower*(0.4+Math.random()*0.3)):0;
+  S.goalDone=false;
+  S.dayEnergy=0;S.dayIncome=0;S.dayMaint=0;
+  S.phaseIdx=0;S.phaseElapsed=0;S.dayElapsed=0;
+  addLog('─── День '+S.day+' • '+WX[S.todayWx].icon+' '+S.todayWx+' • '+Math.round(S.todayTemp)+'°C','info');
+}
+function applyEvent(ev){
+  if(ev.effMod)S.eventEffMod+=ev.effMod;
+  if(ev.priceMult)S.eventPriceMult=ev.priceMult;
+  if(ev.panelDiscount){S.panelDiscount=ev.panelDiscount;S.subsidyActive=true}
+  if(ev.moneyGain)S.money+=ev.moneyGain;
+  if(ev.moneyLoss)S.money=Math.max(0,S.money-ev.moneyLoss);
+}
+function endDay(){
+  S.dayMaint=totalMaint();S.money=Math.max(0,S.money-S.dayMaint);
+  S.dirtAge++;
+  S.degradePct=Math.min(DEGRADE_MAX,S.degradePct+DEGRADE_PER_DAY);
+  if(getDirtPenalty()===0)S.cleanDays++;
+  if(S.battSoldToday>S.maxBattSold)S.maxBattSold=S.battSoldToday;
+  S.history.push({day:S.day,wx:S.todayWx,income:S.dayIncome,maint:S.dayMaint,profit:S.dayIncome-S.dayMaint,energy:S.dayEnergy});
+  addLog('📋 День '+S.day+': доход '+fmt(S.dayIncome)+' | обсл. −'+fmt(S.dayMaint)+' | прибыль '+fmt(S.dayIncome-S.dayMaint),'info');
+  checkAchievements();
+}
+function tick(){
+  if(!S||!S.running)return;
+  const phase=PHASES[S.phaseIdx];
+  const energy=calcTickEnergy();
+  S.dayEnergy+=energy;S.totalEnergy+=energy;
+  if(!S.goalDone&&S.goalTarget>0&&S.dayEnergy>=S.goalTarget){
+    S.goalDone=true;S.money+=GOAL_REWARD;
+    if(getDirtPenalty()===0)S.goalDoneClean=true;
+    addLog('🎯 Цель дня! +'+fmt(GOAL_REWARD),'good');
+    notif('🎯 Цель выполнена! +'+fmt(GOAL_REWARD),'good');
+  }
+  const price=getEffectivePrice();
+  if(S.storeMode&&totalBattCap()>0){
+    const space=totalBattCap()-S.storedEnergy;
+    const stored=Math.min(energy,space);S.storedEnergy+=stored;
+    const overflow=energy-stored;
+    if(overflow>0){const inc=overflow*price;S.dayIncome+=inc;S.money+=inc}
+  }else{const inc=energy*price;S.dayIncome+=inc;S.money+=inc}
+  
+  if(S.isSelling&&S.storedEnergy>0){
+    const limit=getBattDailySellLimit(),rem=limit-S.battSoldToday;
+    if(rem<=0){S.isSelling=false;addLog('📊 Лимит продажи исчерпан','info');notif('⛔ Лимит продажи исчерпан','bad');}
+    else{
+      const sell=Math.min(S.storedEnergy,Math.min(BATT_DISCHARGE_RATE_PER_SEC*(TICK/1000),rem));
+      S.storedEnergy-=sell;S.battSoldToday+=sell;
+      const inc=sell*price;S.dayIncome+=inc;S.money+=inc;
+      if(S.storedEnergy<=0){S.storedEnergy=0;S.isSelling=false;addLog('🔋 Батарея разряжена','info')}
+    }
+  }
+  
+  S.priceTimer+=TICK/1000;
+  if(S.priceTimer>=PRICE_UPDATE_INTERVAL){S.priceTimer=0;S.todayPrice=randPrice();}
+  S.priceHistory.push(getEffectivePrice());
+  if(S.priceHistory.length>600)S.priceHistory.shift();
+  
+  S.phaseElapsed+=TICK/1000;S.dayElapsed+=TICK/1000;
+  if(S.phaseElapsed>=phase.dur){
+    S.phaseElapsed=0;S.phaseIdx++;
+    if(S.phaseIdx>=PHASES.length){
+      S.running=false;clearInterval(S._interval);S._interval=null;
+      endDay();updateAll();
+      if(S.day>=(S.totalDays||10))setTimeout(()=>endGame(),800);
+      else setTimeout(()=>_runNextDay(),1200);
+      return;
+    }
+  }
+  updateFast();
+}
+function startTick(){if(S._interval)clearInterval(S._interval);S.running=true;S._interval=setInterval(tick,TICK)}
+function stopTick(){if(S&&S._interval){clearInterval(S._interval);S._interval=null}if(S)S.running=false}
+
+// ══════ РЕНДЕР И МИНИ-КАРТА ══════
+function updateTopBar(){
+  if(!S)return;
+  const phase=PHASES[S.phaseIdx]||PHASES[0];
+  _set('tb-money',fmt(S.money));_set('tb-day',S.day+'/'+(S.totalDays||10));
+  _set('tb-phase',phase.name+' ×'+phase.mult.toFixed(2));
+  _set('tb-wx',S.todayWx?WX[S.todayWx].icon+' '+S.todayWx:'—');
+  _set('tb-price',S.todayWx?fmt(getEffectivePrice())+'/кВт':'—');
+  const bp=Math.round(S.quizBonus*100);_set('tb-bonus',bp>0?'×'+(1+S.quizBonus).toFixed(2)+' +'+bp+'%':'×1.00');
+  _set('tb-income',fmt(S.dayIncome));
+  const bar=$('tb-phasebar');
+  if(bar){bar.innerHTML='';PHASES.forEach((ph,i)=>{
+    const seg=document.createElement('div');seg.className='phasebar-seg'+(i===S.phaseIdx?' active':'');seg.style.flex=ph.dur;
+    const fill=document.createElement('div');fill.className='phasebar-fill';
+    fill.style.width=(i<S.phaseIdx?100:i===S.phaseIdx?Math.min(100,S.phaseElapsed/ph.dur*100):0)+'%';
+    seg.appendChild(fill);const lbl=document.createElement('span');lbl.className='phasebar-lbl';lbl.textContent=ph.name;
+    seg.appendChild(lbl);bar.appendChild(seg);
+  })}
+  const gf=$('gen-bar-fill');
+  if(gf){const cur=S.panels.reduce((s,p)=>p?s+PANELS_D[p].power:s,0);gf.style.width=Math.min(100,cur/(MAX_PANELS*285)*100)+'%';_set('gen-bar-label',Math.round(cur)+' кВт⋅ч/сут номинал')}
+}
+
+// Мини-карта (слева)
+function renderPanelGrid(){
+  const grid=$('panel-grid');if(!grid)return;grid.innerHTML='';
+  const gen=S.running&&S.phaseIdx<PHASES.length&&PHASES[S.phaseIdx].mult>0;
+  for(let i=0;i<MAX_PANELS;i++){
+    const p=S.panels[i],obs=S.obstacles[i];
+    const cell=document.createElement('div');
+    if(obs){
+      cell.className='pgrid-cell obstacle-'+obs;
+      cell.textContent=OBSTACLE_ICONS[obs];
+      cell.title=obs==='tree'?'🌳 Дерево — дает тень':obs==='building'?'🏢 Здание':' 🛣️ Дорога';
+    } else if(p){
+      const shade=getShadePenalty(i)>0;
+      const dirtyLevel=S.dirtAge>=9?3:S.dirtAge>=6?2:S.dirtAge>=3?1:0;
+      const dirtClass=dirtyLevel>0?' dirty-'+dirtyLevel:'';
+      cell.className='pgrid-cell pgrid-has '+PANELS_D[p].cssClass+(shade?' shaded':'')+dirtClass;
+      const icon=document.createElement('span');icon.className='panel-icon'+(gen&&!shade?' gp':'');icon.textContent=PANELS_D[p].icon;
+      cell.appendChild(icon);
+      cell.addEventListener('click',()=>openInfo('panel',p));
+    } else {
+      cell.className='pgrid-cell pgrid-empty';
+    }
+    grid.appendChild(cell);
+  }
+}
+
+// ══════ РЕЖИМ СТРОИТЕЛЬСТВА (FACTORIO MAP) ══════
+let activeBuild = null;
+let buildZoom = 1;
+let buildPanX = 0, buildPanY = 0;
+let isDraggingMap = false, startDragX = 0, startDragY = 0, dragDist = 0;
+
+function initBuildMapEvents() {
+    const vp = $('build-viewport');
+    vp.addEventListener('mousedown', (e) => {
+        if (e.button === 0) {
+            isDraggingMap = true;
+            vp.style.cursor = 'grabbing';
+            startDragX = e.clientX - buildPanX;
+            startDragY = e.clientY - buildPanY;
+            dragDist = 0;
+        }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (isDraggingMap) {
+            const newX = e.clientX - startDragX;
+            const newY = e.clientY - startDragY;
+            dragDist += Math.abs(newX - buildPanX) + Math.abs(newY - buildPanY);
+            buildPanX = newX;
+            buildPanY = newY;
+            applyBuildTransform();
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        if (isDraggingMap) {
+            isDraggingMap = false;
+            vp.style.cursor = 'grab';
+        }
+    });
+
+    vp.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const zoomFactor = 0.1;
+        const delta = e.deltaY > 0 ? -1 : 1;
+        const oldZoom = buildZoom;
+        buildZoom = Math.max(0.3, Math.min(3, buildZoom + delta * zoomFactor));
+
+        const rect = vp.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        buildPanX = mouseX - (mouseX - buildPanX) * (buildZoom / oldZoom);
+        buildPanY = mouseY - (mouseY - buildPanY) * (buildZoom / oldZoom);
+
+        applyBuildTransform();
+    }, {passive: false});
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeBuild) exitBuildMode();
+    });
+}
+
+function applyBuildTransform() {
+    const bg = $('build-grid');
+    if (bg) bg.style.transform = `translate(${buildPanX}px, ${buildPanY}px) scale(${buildZoom})`;
+}
+
+function enterBuildMode(type) {
+    const pd = PANELS_D[type];
+    const disc = S.subsidyActive ? S.panelDiscount : 0;
+    const price = Math.round(pd.price * (1 - disc));
+
+    if (S.money < price) { notif('Недостаточно средств!', 'bad'); return; }
+    if (panelCount() >= MAX_PANELS) { notif('Все слоты заняты!', 'bad'); return; }
+
+    activeBuild = { type, price };
+    
+    // Показываем оверлей
+    const ov = $('build-overlay');
+    ov.style.display = 'flex';
+    $('build-title').textContent = `СТРОИТЕЛЬСТВО: ${pd.name} (${fmt(price)})`;
+    _set('build-money', fmt(S.money));
+
+    // Центрируем камеру карты
+    const vp = $('build-viewport');
+    const cw = vp.clientWidth, ch = vp.clientHeight;
+    // Делаем изначальный зум так, чтобы карта влезала по ширине
+    buildZoom = Math.min(cw / 860, ch / 860);
+    buildPanX = (cw - 840 * buildZoom) / 2;
+    buildPanY = (ch - 840 * buildZoom) / 2;
+    applyBuildTransform();
+
+    renderBuildGrid();
+    notif('Нажмите на свободную ячейку для постройки', 'info');
+}
+
+function exitBuildMode() {
+    activeBuild = null;
+    $('build-overlay').style.display = 'none';
+}
+
+function renderBuildGrid() {
+    const grid = $('build-grid');
+    grid.innerHTML = '';
+    
+    for (let i = 0; i < MAX_PANELS; i++) {
+        const p = S.panels[i], obs = S.obstacles[i];
+        const cell = document.createElement('div');
+
+        if (obs) {
+            cell.className = 'bgrid-cell obstacle-' + obs;
+            cell.innerHTML = OBSTACLE_ICONS[obs];
+        } else if (p) {
+            const shade = getShadePenalty(i) > 0;
+            cell.className = 'bgrid-cell pgrid-has ' + PANELS_D[p].cssClass + (shade ? ' shaded' : '');
+            cell.innerHTML = `<span class="panel-icon gp" style="font-size:2.5rem">${PANELS_D[p].icon}</span>`;
+            
+            const sh = document.createElement('div'); sh.className = 'panel-shadow'; cell.appendChild(sh);
+        } else {
+            cell.className = 'bgrid-cell pgrid-empty';
+            
+            // Наведение "призрака" панели
+            cell.addEventListener('mouseenter', () => {
+                if (activeBuild && !isDraggingMap) {
+                    cell.classList.add('ghost');
+                    cell.innerHTML = `<span class="panel-icon ghost-icon" style="font-size:2.5rem">${PANELS_D[activeBuild.type].icon}</span>`;
+                }
+            });
+            cell.addEventListener('mouseleave', () => {
+                cell.classList.remove('ghost');
+                cell.innerHTML = '';
+            });
+            
+            // Клик для установки
+            cell.addEventListener('mouseup', (e) => {
+                // Игнорируем клик, если игрок перемещал камеру
+                if (activeBuild && dragDist < 5 && e.button === 0) {
+                    placePanelInBuildMode(i);
+                }
+            });
+        }
+        grid.appendChild(cell);
+    }
+}
+
+function placePanelInBuildMode(idx) {
+    if (!activeBuild) return;
+    const pd = PANELS_D[activeBuild.type];
+    const price = activeBuild.price;
+    
+    if (S.money < price) {
+        notif('Недостаточно средств!', 'bad');
+        exitBuildMode();
+        return;
+    }
+    
+    S.money -= price;
+    S.panels[idx] = activeBuild.type;
+    
+    addLog(`🛒 ${pd.name} (слот ${idx+1}) за ${fmt(price)}`, 'good');
+    notif(`${pd.icon} ${pd.name} установлена!`, 'good');
+    
+    _set('build-money', fmt(S.money));
+    updateAll(); // Обновляет всё, включая мини-карту слева
+
+    // Проверяем, может ли игрок позволить себе еще одну такую же
+    if (S.money < price || panelCount() >= MAX_PANELS) {
+        exitBuildMode();
+    } else {
+        renderBuildGrid(); // Перерисовываем большую сетку для продолжения стройки
+    }
+}
+
+// ══════ ОСТАЛЬНОЙ ИНТЕРФЕЙС И РАСЧЕТЫ ══════
+// Измененная функция покупки
+function buyPanel(type){
+  enterBuildMode(type);
+}
+
+// Функции обновления и отображения графиков и оверлеев
+function updateTiltDisplay(){
+  _set('tilt-angle-val',S.tiltAngle+'°');
+  if(S.todayWx){
+    const ref=S.panels.find(p=>p&&!PANELS_D[p].autoTilt);
+    const mult=ref?getTiltMult(ref,S.todayWx):Math.max(0.35,Math.cos((S.tiltAngle-WX[S.todayWx].optAngle)*Math.PI/180));
+    const el=$('tilt-mult-val');
+    if(el){el.textContent=(mult*100).toFixed(1)+'%';el.className=mult>=0.85?'v-m':mult>=0.65?'v-a':'v-r'}
+  }
+  const sv=$('tilt-svg-panel');if(sv)sv.setAttribute('transform','rotate('+(-S.tiltAngle)+', 50, 70)');
+}
+function updateDirtDisplay(){
+  const p=getDirtPenalty(),pct=Math.round(p*100);
+  _set('dirt-pct',pct+'%');_set('dirt-kpd',(100-pct)+'% КПД');_set('dirt-days','День '+S.dirtAge+' без чистки');
+  const b=$('dirt-bar-fill');if(b){b.style.width=Math.min(100,pct/15*100)+'%';b.style.background=pct>=10?'#ef4444':pct>=5?'#f59e0b':'#22c55e'}
+}
+function updateDegradeDisplay(){
+  const pct=(S.degradePct*100).toFixed(1);
+  _set('degrade-pct',pct+'%');
+  const b=$('degrade-bar');if(b)b.style.width=Math.min(100,S.degradePct/DEGRADE_MAX*100)+'%';
+}
+function updateBattDisplay(){
+  const cap=totalBattCap(),stored=S.storedEnergy,pct=cap>0?Math.min(100,stored/cap*100):0;
+  _set('batt-stored',Math.round(stored)+' кВт⋅ч');_set('batt-cap',cap+' кВт⋅ч');
+  const b=$('batt-bar-fill');if(b){b.style.width=pct+'%';b.style.background=pct>80?'#22c55e':pct>40?'#f59e0b':'#3b82f6'}
+  const btn=$('btn-store-mode');if(btn){btn.textContent=S.storeMode?'🔋 Накопление ВКЛ':'🔋 Накопление ВЫКЛ';btn.className='btn-store'+(S.storeMode?' btn-active':'')}
+  const sellBtn=$('btn-sell-stored');
+  if(sellBtn){
+    const limit=getBattDailySellLimit(),used=S.battSoldToday||0,left=Math.round(100*(1-used/Math.max(1,limit)));
+    if(S.storedEnergy<=0||!S.running){sellBtn.textContent='💰 Продать запасы';sellBtn.className='btn-sell';}
+    else if(used>=limit&&limit>0){sellBtn.textContent='⛔ Лимит исчерпан';sellBtn.className='btn-sell disabled';}
+    else if(S.isSelling){sellBtn.textContent='⏸ Стоп ('+left+'% лимита)';sellBtn.className='btn-sell btn-active';}
+    else{sellBtn.textContent='⚡ Продать ('+left+'% лимита)';sellBtn.className='btn-sell';}
+  }
+}
+function updateEffBreak(){
+  const el=$('eff-break');if(!el)return;
+  const density=getDensityPenalty(),inv=getInverterBonus(),event=S.eventEffMod;
+  const baseEff=getBaseEff(),dirt=getDirtPenalty(),temp=getTempPenalty(),full=getFullEff();
+  const supply=getSupplyPenalty(),degrade=S.degradePct;
+  const row=(l,v,c)=>`<div class="eff-row"><span>${l}</span><span class="${c||''}">${v}</span></div>`;
+  el.innerHTML=[
+    row('База','100%',''),
+    row('Плотность',density>0?'−'+(density*100).toFixed(0)+'%':'—',density>0?'v-r':'dim'),
+    row('Инвертор',inv>0?'+'+(inv*100).toFixed(0)+'%':'—',inv>0?'v-m':'dim'),
+    row('Событие',event!==0?(event>0?'+':'')+(event*100).toFixed(0)+'%':'—',event>0?'v-m':event<0?'v-r':'dim'),
+    row('= База КПД',(baseEff*100).toFixed(1)+'%','v-a'),
+    row('Загрязнение',dirt>0?'−'+(dirt*100).toFixed(0)+'%':'—',dirt>0?'v-r':'dim'),
+    row('Температура',temp>0?'−'+(temp*100).toFixed(1)+'%':'—',temp>0?'v-r':'dim'),
+    row('Деградация',degrade>0.001?'−'+(degrade*100).toFixed(1)+'%':'—',degrade>0.01?'v-r':'dim'),
+    row('= Полная КПД',(full*(1-degrade)*100).toFixed(1)+'%',full>=0.8?'v-m':full>=0.5?'v-a':'v-r'),
+    '<div class="eff-row" style="margin-top:4px;border-top:1px solid var(--border)"><span style="color:var(--dim);font-size:.65rem">РЫНОК</span></div>',
+    row('Перенасыщение',supply>0?'−'+(supply*100).toFixed(0)+'%':'—',supply>0?'v-r':'dim'),
+    row('Квиз-бонус',S.quizBonus>0?'+'+(S.quizBonus*100).toFixed(0)+'%':'—',S.quizBonus>0?'v-e':'dim'),
+    row('Цена итого',fmt(getEffectivePrice())+'/кВт⋅ч','v-a'),
+  ].join('');
+}
+function updateShop(){
+  const ps=$('shop-panels');
+  if(ps){ps.innerHTML='';Object.entries(PANELS_D).forEach(([key,pd])=>{
+    const disc=S.subsidyActive?S.panelDiscount:0;
+    const rp=Math.round(pd.price*(1-disc));
+    const ok=S.money>=rp&&panelCount()<MAX_PANELS;
+    const row=document.createElement('div');row.className='shop-row';
+    row.innerHTML=`<span class="shop-icon ${pd.cssClass}">${pd.icon}</span>
+      <div class="shop-info"><b>${pd.name}</b><span class="dim">${pd.power}кВт⋅ч • ₽${pd.maint}/сут${disc>0?' <span class="v-m">−'+Math.round(disc*100)+'%</span>':''}</span></div>
+      <div class="shop-btns"><button class="btn-info">ℹ</button><button class="btn-buy" ${ok?'':'disabled'}>${fmt(rp)}</button></div>`;
+    row.querySelector('.btn-info').addEventListener('click',()=>openInfo('panel',key));
+    row.querySelector('.btn-buy').addEventListener('click',()=>buyPanel(key));
+    ps.appendChild(row);
+  })}
+  const bs=$('shop-batts');
+  if(bs){bs.innerHTML='';Object.entries(BATTS_D).forEach(([key,bd])=>{
+    const ok=S.money>=bd.price;
+    const row=document.createElement('div');row.className='shop-row';
+    row.innerHTML=`<span class="shop-icon">🔋</span>
+      <div class="shop-info"><b>${bd.name}</b><span class="dim">${bd.cap}кВт⋅ч • ₽${bd.maint}/сут</span></div>
+      <div class="shop-btns"><button class="btn-info">ℹ</button><button class="btn-buy" ${ok?'':'disabled'}>${fmt(bd.price)}</button></div>`;
+    row.querySelector('.btn-info').addEventListener('click',()=>openInfo('batt',key));
+    row.querySelector('.btn-buy').addEventListener('click',()=>buyBatt(key));
+    bs.appendChild(row);
+  })}
+  // ... улучшения (аналогично)
+  const us=$('shop-upgrades');
+  if(us){us.innerHTML='';
+    const ud=UPGRADES_D.inverter,hi=S.hasInverter,iok=!hi&&S.money>=ud.price;
+    const ir=document.createElement('div');ir.className='shop-row';
+    ir.innerHTML=`<span class="shop-icon">⚡</span><div class="shop-info"><b>${ud.name}</b><span class="dim">${ud.effect}</span></div>
+      <div class="shop-btns"><button class="btn-info">ℹ</button><button class="btn-buy" ${iok?'':'disabled'}>${hi?'✔':fmt(ud.price)}</button></div>`;
+    ir.querySelector('.btn-info').addEventListener('click',()=>openInfo('upgrade','inverter'));
+    ir.querySelector('.btn-buy').addEventListener('click',()=>buyUpg('inverter'));
+    us.appendChild(ir);
+    
+    const cd=UPGRADES_D.clean,cok=S.money>=cd.price;
+    const cr=document.createElement('div');cr.className='shop-row';
+    cr.innerHTML=`<span class="shop-icon">🧹</span><div class="shop-info"><b>${cd.name}</b><span class="dim">${cd.effect}</span></div>
+      <div class="shop-btns"><button class="btn-info">ℹ</button><button class="btn-buy" ${cok?'':'disabled'}>${fmt(cd.price)}</button></div>`;
+    cr.querySelector('.btn-info').addEventListener('click',()=>openInfo('upgrade','clean'));
+    cr.querySelector('.btn-buy').addEventListener('click',()=>buyUpg('clean'));
+    us.appendChild(cr);
+    
+    const sd=UPGRADES_D.service,sok=S.money>=sd.price&&S.degradePct>0.001;
+    const sr=document.createElement('div');sr.className='shop-row';
+    sr.innerHTML=`<span class="shop-icon">🔧</span><div class="shop-info"><b>${sd.name}</b><span class="dim">${sd.effect}</span></div>
+      <div class="shop-btns"><button class="btn-info">ℹ</button><button class="btn-buy" ${sok?'':'disabled'}>${fmt(sd.price)}</button></div>`;
+    sr.querySelector('.btn-info').addEventListener('click',()=>openInfo('upgrade','service'));
+    sr.querySelector('.btn-buy').addEventListener('click',()=>buyUpg('service'));
+    us.appendChild(sr);
+  }
+}
+function updateUpgradeDisplay(){
+  const el=$('upgrades-active');if(!el)return;
+  const items=[];
+  if(S.hasInverter)items.push('⚡ Инвертор MPPT (+15%)');
+  el.innerHTML=items.length?items.map(i=>`<div class="upg-tag v-m">${i}</div>`).join(''):'<span class="dim">Нет</span>';
+}
+
+function updateCenterPanel(){
+  if(!S||!S.todayWx)return;
+  const wx=WX[S.todayWx];
+  _set('center-wx',wx.icon+' '+S.todayWx);
+  _set('center-temp',Math.round(S.todayTemp)+' °C');
+  _set('center-price',fmt(getEffectivePrice())+'/кВт⋅ч');
+  PHASES.forEach((ph,i)=>{const el=$('phase-eff-'+i);if(el){el.className='phase-cell'+(i===S.phaseIdx?' phase-active':i<S.phaseIdx?' phase-done':'');el.innerHTML=`<b>${ph.name}</b><br><span class="v-a">×${ph.mult.toFixed(2)}</span>`}});
+  const maint=totalMaint(),profit=S.dayIncome-maint;
+  _set('day-income',fmt(S.dayIncome));_set('day-maint','−'+fmt(maint));_set('day-energy',Math.round(S.dayEnergy)+' кВт⋅ч');
+  const pe=$('day-profit');if(pe){pe.textContent=fmt(profit);pe.className=profit>=0?'v-m':'v-r'}
+  const hasFree=S.panels.some(p=>p&&!PANELS_D[p].autoTilt);
+  const tm=hasFree?getTiltMult(S.panels.find(p=>p&&!PANELS_D[p].autoTilt),S.todayWx):null;
+  _set('day-tilt',S.tiltAngle+'° → '+(tm!==null?(tm*100).toFixed(1)+'%':'авто'));
+  _set('day-fulleff',(getFullEff()*(1-S.degradePct)*100).toFixed(1)+'%');
+  if(S.goalTarget>0){
+    _set('goal-target',S.goalTarget);_set('goal-cur',Math.round(S.dayEnergy));_set('goal-max',S.goalTarget);
+    const gf=$('goal-fill');if(gf){gf.style.width=Math.min(100,S.dayEnergy/S.goalTarget*100)+'%';gf.style.background=S.goalDone?'var(--green)':'var(--purple)'}
+  }
+}
+function updateForecast(){
+  const el=$('forecast');if(!el)return;el.innerHTML='';
+  (S.wxSchedule||SCENARIOS_D[S.scenarioIdx]).forEach((wx,i)=>{
+    const dn=i+1,div=document.createElement('div');
+    div.className='forecast-day'+(dn<S.day?' forecast-past':dn===S.day?' forecast-today':'');
+    div.innerHTML=`<span>${WX[wx].icon}</span><span class="dim" style="font-size:.58rem">${dn}</span>`;
+    el.appendChild(div);
+  });
+}
+function updateAchievements2(){
+  const el=$('ach-list');if(!el||!S)return;el.innerHTML='';
+  ACHIEVEMENTS.forEach(a=>{
+    const earned=S.unlockedAchs.has(a.id);
+    const row=document.createElement('div');row.className='ach-row';
+    row.innerHTML=`<span class="ach-icon">${a.icon}</span><span class="ach-name${earned?' unlocked':''}">${a.name}</span><span class="ach-prog dim">${earned?'✔ Разблокировано':a.desc}</span>`;
+    el.appendChild(row);
+  });
+}
+
+function refreshShopButtons(){
+  if(!S)return;
+  const full=panelCount()>=MAX_PANELS;
+  document.querySelectorAll('#shop-panels .shop-row').forEach(row=>{
+    const btn=row.querySelector('.btn-buy'),iconEl=row.querySelector('.shop-icon');if(!btn||!iconEl)return;
+    const key=Object.keys(PANELS_D).find(k=>iconEl.classList.contains(k));if(!key)return;
+    const disc=S.subsidyActive?S.panelDiscount:0;
+    const price=Math.round(PANELS_D[key].price*(1-disc));
+    const ok=S.money>=price&&!full;
+    btn.disabled=!ok;btn.classList.toggle('disabled',!ok);
+  });
+  document.querySelectorAll('#shop-batts .shop-row').forEach((row,i)=>{
+    const btn=row.querySelector('.btn-buy');if(!btn)return;
+    const key=Object.keys(BATTS_D)[i];if(!key)return;
+    const ok=S.money>=BATTS_D[key].price;btn.disabled=!ok;btn.classList.toggle('disabled',!ok);
+  });
+  const upgRows=document.querySelectorAll('#shop-upgrades .shop-row');
+  if(upgRows[0]){const btn=upgRows[0].querySelector('.btn-buy');if(btn&&!S.hasInverter){const ok=S.money>=UPGRADES_D.inverter.price;btn.disabled=!ok;btn.classList.toggle('disabled',!ok)}}
+  if(upgRows[1]){const btn=upgRows[1].querySelector('.btn-buy');if(btn){const ok=S.money>=UPGRADES_D.clean.price;btn.disabled=!ok;btn.classList.toggle('disabled',!ok)}}
+  if(upgRows[2]){const btn=upgRows[2].querySelector('.btn-buy');if(btn){const ok=S.money>=UPGRADES_D.service.price&&S.degradePct>0.001;btn.disabled=!ok;btn.classList.toggle('disabled',!ok)}}
+}
+
+function updateEco(){
+  if(!S)return;
+  const co2=Math.round(S.totalEnergy*0.5);
+  const trees=Math.round(co2/22);
+  const coaldays=Math.round(S.totalEnergy/24);
+  // In-game stats modal
+  const setIfExists=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
+  setIfExists('eco-co2',co2);
+  setIfExists('eco-trees',trees);
+  setIfExists('eco-kwh',Math.round(S.totalEnergy));
+  setIfExists('eco-coaldays',coaldays);
+}
+function updateFast(){
+  if(!S)return;
+  updateTopBar();updateTiltDisplay();updateDirtDisplay();updateDegradeDisplay();
+  updateBattDisplay();updateEffBreak();updateCenterPanel();updateForecast();
+  updateEnergyChain();drawSunTrack();drawPriceChart();updateAchievements2();updateEco();
+  const gen=S.running&&S.phaseIdx<PHASES.length&&PHASES[S.phaseIdx].mult>0;
+  document.querySelectorAll('.panel-icon').forEach(el=>{
+    if(gen)el.classList.add('gp');else el.classList.remove('gp');
+  });
+  refreshShopButtons();
+}
+function updateAll(){
+  if(!S)return;
+  updateTopBar();renderPanelGrid();updateTiltDisplay();updateDirtDisplay();updateDegradeDisplay();
+  updateBattDisplay();updateUpgradeDisplay();updateEffBreak();updateShop();
+  updateCenterPanel();updateForecast();updateEnergyChain();drawSunTrack();drawPriceChart();updateAchievements2();updateEco();
+}
+
+// ══════ ПРОЧИЕ ЭКРАНЫ И ЛОГИКА (ОСТАЮТСЯ ИЗ ОРИГИНАЛА) ══════
+// Солнечный трек, Цепочка Энергии, Биржа, Викторина, Угол, Покупки аккумов и апгрейдов, Конец Игры
+function updateEnergyChain(){
+  if(!S||!S.todayWx)return;
+  const running=S.running&&S.phaseIdx<PHASES.length&&PHASES[S.phaseIdx].mult>0;
+  const wxMult=S.todayWx?WX[S.todayWx].mult:0;
+  const panelPct=Math.min(100,panelCount()/MAX_PANELS*100);
+  const invPct=S.hasInverter?100:70;
+  const battPct=totalBattCap()>0&&S.storeMode?Math.min(100,S.storedEnergy/totalBattCap()*100):0;
+  const gridPct=running?Math.min(100,wxMult*getFullEff()*(1-S.degradePct)*100):0;
+  [['cf-sun',running?wxMult*100:0,'#f59e0b'],['cf-panel',running?panelPct*wxMult:0,'#3b82f6'],
+   ['cf-inv',running?invPct*wxMult:0,'#8b5cf6'],['cf-batt',battPct,'#22c55e'],
+   ['cf-grid',gridPct,'#f59e0b']].forEach(([id,pct,color])=>{
+    const el=$(id);if(el){el.style.width=Math.max(0,Math.round(pct))+'%';el.style.background=color}
+  });
+  ['chain-sun','chain-panel','chain-inv','chain-batt','chain-grid'].forEach((id,i)=>{
+    const el=$(id);if(!el)return;
+    const active=running&&(i<4?panelCount()>0:true);
+    el.classList.toggle('active',active);
+  });
+}
+function drawSunTrack(){
+  const canvas=$('sun-track-canvas');if(!canvas||!S)return;
+  const W=canvas.offsetWidth||460,H=80;canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,S.todayWx?{'ясно':'#1a3a5c','облачно':'#2a2a3a','пасмурно':'#1e1e1e','дождь':'#151520','туман':'#1e2a2a','пыль':'#2a1f0a'}[S.todayWx]||'#1a3a5c':'#1a3a5c');
+  sky.addColorStop(1,'#07090f');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#0a1f0a';ctx.fillRect(0,H-12,W,12);
+  ctx.strokeStyle='rgba(245,158,11,0.25)';ctx.lineWidth=1.5;ctx.beginPath();
+  for(let x=0;x<W;x++){const t=x/W,y=H-15-(H-25)*Math.sin(t*Math.PI);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  ctx.stroke();
+  const t=S.running||S.dayElapsed>0?Math.min(1,S.dayElapsed/60):0;
+  const sunX=t*W,sunY=H-15-(H-25)*Math.sin(t*Math.PI);
+  const grad=ctx.createRadialGradient(sunX,sunY,2,sunX,sunY,14);
+  grad.addColorStop(0,'rgba(255,220,50,0.9)');grad.addColorStop(1,'rgba(245,158,11,0)');
+  ctx.fillStyle=grad;ctx.beginPath();ctx.arc(sunX,sunY,14,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(sunX,sunY,5,0,Math.PI*2);ctx.fill();
+  const panelX=W*0.5,panelY=H-14;
+  const optAngle=S.todayWx?WX[S.todayWx].optAngle:45;
+  const panelAngleRad=S.tiltAngle*Math.PI/180;
+  const len=22;
+  ctx.strokeStyle='#f59e0b';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(panelX-Math.cos(panelAngleRad)*len,panelY-Math.sin(panelAngleRad)*len);
+  ctx.lineTo(panelX+Math.cos(panelAngleRad)*len,panelY+Math.sin(panelAngleRad)*len);
+  ctx.stroke();
+  if(sunX>0&&sunY>0){
+    ctx.strokeStyle='rgba(255,220,50,0.5)';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.moveTo(sunX,sunY);ctx.lineTo(panelX,panelY);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle='rgba(100,116,139,0.8)';ctx.font='8px Share Tech Mono';
+  [['Утро',0.1],['День',0.35],['Вечер',0.7],['Ночь',0.92]].forEach(([l,p])=>{
+    ctx.fillText(l,p*W,H-3);
+  });
+  ctx.fillStyle='#f59e0b';ctx.font='bold 9px Share Tech Mono';
+  ctx.fillText('θ='+S.tiltAngle+'° / опт='+optAngle+'°',4,11);
+}
+function drawPriceChart(){
+  const canvas=$('price-chart-canvas');if(!canvas||!S)return;
+  const W=canvas.offsetWidth||460,H=55;canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const hist=S.priceHistory;if(hist.length<2)return;
+  const last=hist.slice(-600);
+  const mx=Math.max(...last,8),mn=Math.min(...last,3),rng=mx-mn||1;
+  ctx.strokeStyle='#f59e0b';ctx.lineWidth=1.5;ctx.beginPath();
+  last.forEach((v,i)=>{
+    const x=i/(last.length-1)*W,y=H-4-(v-mn)/rng*(H-8);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  const cur=last[last.length-1];
+  _set('price-chart-cur',fmt(cur)+'/кВт⋅ч');
+}
+
+function showScreen(name){
+  ['menu','tutorial','scenarios','game','end'].forEach(n=>{const e=$('screen-'+n);if(e)e.style.display='none'});
+  const t=$('screen-'+name);if(t)t.style.display='flex';
+}
+function showMenu(){showScreen('menu')}
+function showTutorial(){showScreen('tutorial')}
+function buildScenGrid(){
+  const el=$('scen-grid');if(!el)return;el.innerHTML='';
+  const rounds=_selectedRounds||10;
+  SCENARIOS_D.forEach((days,i)=>{
+    const avg=days.reduce((s,w)=>s+WX[w].mult,0)/days.length;
+    // Build weather icon preview for the number of rounds (tile if needed)
+    let preview=[];while(preview.length<rounds)preview=preview.concat(days);preview=preview.slice(0,rounds);
+    const card=document.createElement('div');card.className='scen-card';
+    card.innerHTML=`<div class="scen-num">Сценарий ${i+1} • ${rounds} дней</div>
+      <div class="scen-icons" style="font-size:.85rem;letter-spacing:1px">${preview.map(w=>WX[w].icon).join('')}</div>
+      <div>${getScenarioRating(i)}</div>
+      <div class="dim" style="font-size:.72rem">avg ×${avg.toFixed(2)}</div>`;
+    card.addEventListener('click',()=>startGame(i));
+    el.appendChild(card);
+  });
+}
+function showScenarios(){buildScenGrid();showScreen('scenarios')}
+function showTutorialOverlay(){$('tutorial-overlay').style.display='flex'}
+function closeTutorialOverlay(){$('tutorial-overlay').style.display='none'}
+function showRecords(){loadRecords();$('records-overlay').style.display='flex'}
+function restartGame(){stopTick();S=null;showMenu()}
+
+// ── ВЫБОР РАУНДОВ ──
+let _selectedRounds=10;
+function selectRounds(n){
+  _selectedRounds=n;
+  document.querySelectorAll('.rounds-btn').forEach(b=>{
+    b.classList.toggle('rounds-selected',parseInt(b.dataset.rounds)===n);
+  });
+  buildScenGrid();
+}
+
+// ── СТАТИСТИКА ──
+function showStats(){
+  $('stats-overlay').style.display='flex';
+  updateAchievements2();updateEco();
+}
+function switchStatsTab(tab){
+  document.querySelectorAll('.stats-tab').forEach((t,i)=>{
+    const ids=['ach','eco','chain'];
+    t.classList.toggle('active',ids[i]===tab);
+    $('stats-'+ids[i]).classList.toggle('active',ids[i]===tab);
+  });
+}
+
+// ── ЛАБОРАТОРИЯ: ПАРОЛЬ ──
+function showLab(){
+  const pw=$('lab-pw-overlay');if(pw){pw.style.display='flex';const inp=$('lab-pw-input');if(inp){inp.value='';inp.focus();}const e=$('lab-pw-err');if(e)e.style.display='none';}
+}
+function showLabFromMenu(){showLab();}
+function checkLabPw(){
+  const inp=$('lab-pw-input');if(!inp)return;
+  if(inp.value==='1111'){
+    $('lab-pw-overlay').style.display='none';
+    $('lab-overlay').style.display='flex';
+    updateLab();
+  }else{
+    const e=$('lab-pw-err');if(e)e.style.display='block';
+    inp.value='';inp.focus();
+  }
+}
+function closeLab(){$('lab-overlay').style.display='none'}
+
+function startGame(scenarioIdx){
+  S=mkState(scenarioIdx,_selectedRounds);showScreen('game');
+  _set('tb-day','0/'+S.totalDays);
+  updateAll();_runNextDay();
+}
+// ── РОБОТ-ПОМОЩНИК ──
+const ROBOT_STEPS=[
+  'Привет! Я помогу тебе в первый день. Начни с покупки панели — нажми кнопку <b style="color:var(--amber)">«Строить»</b> в магазине справа! 👇',
+  'Выбирай место подальше от деревьев 🌳 и зданий 🏢 — они отбрасывают тень и снижают мощность панели на −40%.',
+  'После постройки появится экран выбора <b style="color:var(--amber)">угла наклона</b>. Формула: E = E₀·cos(θ). Чем ближе угол к оптимальному — тем больше энергии!',
+  'Следи за <b style="color:var(--red)">загрязнением</b> панелей — каждые 3 дня копится штраф до −15%. Купи «Очистку» (₽400) чтобы сбросить его.',
+  'Продавай энергию <b style="color:var(--green)">вечером</b> по высокой цене! Аккумулятор поможет накопить и продать на пике. Удачи! 🌞',
+];
+let _robotStep=0;
+function showRobot(){
+  _robotStep=0;
+  const b=$('robot-bubble');if(!b)return;
+  b.style.display='block';
+  $('robot-text').innerHTML=ROBOT_STEPS[0];
+}
+function robotNext(){
+  _robotStep++;
+  if(_robotStep>=ROBOT_STEPS.length){closeRobot();return;}
+  $('robot-text').innerHTML=ROBOT_STEPS[_robotStep];
+}
+function closeRobot(){
+  const b=$('robot-bubble');if(b)b.style.display='none';
+}
+function _runNextDay(){
+  startDay();updateAll();
+  if(S.day===1)setTimeout(()=>showRobot(),2500);
+  showQuiz(()=>showDayOverlay(S.day,()=>openAngleOverlay()));
+}
+
+// Покупка аккумов/апгрейдов
+function buyBatt(type){
+  const bd=BATTS_D[type];
+  if(S.money<bd.price){notif('Недостаточно средств!','bad');return}
+  S.money-=bd.price;S.batteries.push(type);
+  addLog('🔋 '+bd.name+' за '+fmt(bd.price),'good');notif('🔋 '+bd.name+'!','good');
+  setTimeout(()=>updateAll(),0);
+}
+function buyUpg(key){
+  if(key==='inverter'){
+    if(S.hasInverter){notif('Уже куплен!','info');return}
+    const ud=UPGRADES_D.inverter;
+    if(S.money<ud.price){notif('Недостаточно средств!','bad');return}
+    S.money-=ud.price;S.hasInverter=true;
+    addLog('⚡ Инвертор за '+fmt(ud.price),'good');notif('⚡ Инвертор MPPT!','good');
+  }else if(key==='clean'){
+    const cd=UPGRADES_D.clean;
+    if(S.money<cd.price){notif('Недостаточно средств!','bad');return}
+    S.money-=cd.price;S.dirtAge=0;S.cleanCount++;
+    addLog('🧹 Очистка за '+fmt(cd.price),'good');notif('🧹 Очищено!','good');
+  }else if(key==='service'){
+    const sd=UPGRADES_D.service;
+    if(S.money<sd.price){notif('Недостаточно средств!','bad');return}
+    if(S.degradePct<=0.001){notif('Деградация минимальна','info');return}
+    S.money-=sd.price;S.degradePct=0;
+    addLog('🔧 Сервис за '+fmt(sd.price)+' — деградация сброшена','good');notif('🔧 Деградация устранена!','good');
+  }
+  setTimeout(()=>updateAll(),0);
+}
+function toggleStoreMode(){
+  if(totalBattCap()===0){notif('Купите аккумулятор!','bad');return}
+  S.storeMode=!S.storeMode;notif(S.storeMode?'🔋 Накопление ВКЛ':'💡 Продажа ВКЛ','info');updateAll();
+}
+function sellStored(){
+  if(!S||S.storedEnergy<=0){notif('Нет запасов!','bad');return}
+  if(!S.running){notif('Продажа только во время дня','bad');return}
+  const limit=getBattDailySellLimit();
+  if(S.battSoldToday>=limit){notif('⛔ Суточный лимит исчерпан','bad');return}
+  S.isSelling=!S.isSelling;
+  if(S.isSelling){notif('⚡ Продажа из батареи запущена','good');addLog('⚡ Продажа из батареи','good');}
+  else{notif('⏸ Продажа остановлена','info');}
+  updateAll();
+}
+
+// ══════ ВИКТОРИНА, УГОЛ, ЛАБА, ИНФО И Т.Д. ══════
+let _quizCb=null;
+function getRandomQuiz(){
+  const unused=QUIZ_POOL.map((_,i)=>i).filter(i=>!S.usedQuizIdx.has(i));
+  const pool=unused.length?unused:QUIZ_POOL.map((_,i)=>i);
+  const idx=pool[Math.floor(Math.random()*pool.length)];
+  S.usedQuizIdx.add(idx);if(S.usedQuizIdx.size>=QUIZ_POOL.length)S.usedQuizIdx.clear();
+  return QUIZ_POOL[idx];
+}
+function showQuiz(callback){
+  const el=$('quiz-overlay');if(!el){if(callback)callback();return}
+  _quizCb=callback;const q=getRandomQuiz();
+  _set('quiz-day','День '+S.day+' — Викторина');
+  _set('quiz-reward',(S.quizStreak>=4?'+20%':S.quizStreak>=2?'+15%':'+10%')+' к цене за правильный ответ');
+  _set('quiz-streak','Серия: '+S.quizStreak+(S.quizStreak>0?' 🔥':''));
+  _set('quiz-question',q.q);
+  const cont=$('quiz-answers');
+  if(cont){cont.innerHTML='';q.a.forEach((ans,i)=>{
+    const btn=document.createElement('button');btn.className='quiz-btn';btn.textContent=ans;
+    btn.addEventListener('click',()=>answerQuiz(q,i,cont));
+    cont.appendChild(btn);
+  })}
+  const expEl=$('quiz-explanation');if(expEl)expEl.style.display='none';
+  const nb=$('quiz-next');if(nb)nb.style.display='none';
+  el.style.display='flex';
+}
+function answerQuiz(q,chosen,cont){
+  Array.from(cont.children).forEach((b,i)=>{
+    b.disabled=true;b.className='quiz-btn'+(i===q.c?' quiz-correct':i===chosen&&i!==q.c?' quiz-wrong':'');
+  });
+  if(chosen===q.c){
+    S.quizStreak++;S.totalCorrect++;if(S.quizStreak>S.maxStreak)S.maxStreak=S.quizStreak;
+    S.quizBonus=S.quizStreak>=5?0.20:S.quizStreak>=3?0.15:0.10;
+    notif('✅ Верно! Бонус +'+(S.quizBonus*100)+'%','good');
+    addLog('🎓 Верно! +'+( S.quizBonus*100)+'% к цене','good');
+  }else{
+    S.quizStreak=0;S.quizBonus=0;
+    notif('❌ Неверно. '+q.a[q.c],'bad');
+    addLog('🎓 Неверно. Правильно: '+q.a[q.c],'bad');
+  }
+  const expEl=$('quiz-explanation');if(expEl){expEl.textContent=q.e;expEl.style.display=''}
+  const nx=$('quiz-next');if(nx)nx.style.display='';
+  updateAll();
+}
+function closeQuiz(){const el=$('quiz-overlay');if(el)el.style.display='none';const cb=_quizCb;_quizCb=null;if(cb)cb()}
+
+function showDayOverlay(dayNum,callback){
+  const el=$('day-overlay');if(!el){if(callback)callback();return}
+  const wxKey=SCENARIOS_D[S.scenarioIdx][dayNum-1],wx=WX[wxKey];
+  _set('do-day','День '+dayNum+' из 10');_set('do-wx',wx.icon+' '+wxKey);
+  _set('do-temp',Math.round(S.todayTemp)+' °C');_set('do-price',fmt(S.todayPrice)+'/кВт⋅ч');
+  _set('do-goal',S.goalTarget>0?S.goalTarget+' кВт⋅ч':'—');
+  _set('do-hint',TILT_HINTS[wxKey]||'');
+  el.style.display='flex';
+  const btn=$('do-continue');
+  if(btn){const nb=btn.cloneNode(true);btn.parentNode.replaceChild(nb,btn);
+    nb.addEventListener('click',()=>{el.style.display='none';if(callback)callback()})}
+}
+
+function openAngleOverlay(){
+  const el=$('angle-overlay');if(!el){startTick();return}
+  const wx=WX[S.todayWx];
+  $('angle-phase1').style.display='';$('angle-phase2').style.display='none';
+  _set('angle-wx',wx.icon+' '+S.todayWx+' • температура: '+Math.round(S.todayTemp)+'°C');
+  _set('angle-hint',TILT_HINTS[S.todayWx]||'');
+  buildAngleGridPhase1();el.style.display='flex';
+}
+function buildAngleGridPhase1(){
+  const grid=$('angle-grid');if(!grid||!S.todayWx)return;grid.innerHTML='';
+  TILT_OPTS.forEach(angle=>{
+    const isSel=angle===S.tiltAngle;
+    const btn=document.createElement('button');btn.className='angle-btn'+(isSel?' angle-selected':'');
+    btn.innerHTML=`<span class="angle-deg" style="font-size:1.1rem">${angle}°</span><span style="flex:1"></span><span style="font-size:.7rem;color:var(--dim)">нажмите чтобы выбрать</span>`;
+    btn.addEventListener('click',()=>{
+      S.tiltAngle=angle;
+      grid.querySelectorAll('.angle-btn').forEach((b,i)=>{b.classList.toggle('angle-selected',TILT_OPTS[i]===angle)});
+    });
+    grid.appendChild(btn);
+  });
+}
+function confirmAnglePhase1(){
+  $('angle-phase1').style.display='none';$('angle-phase2').style.display='';
+  const wx=WX[S.todayWx];
+  _set('angle-wx2',wx.icon+' '+S.todayWx+' • оптимум: '+wx.optAngle+'°');
+  const diff=Math.abs(S.tiltAngle-wx.optAngle);
+  const mult=Math.max(0.35,Math.cos((S.tiltAngle-wx.optAngle)*Math.PI/180));
+  const resultEl=$('angle-result-msg');
+  let msg,bg,border;
+  if(diff===0){msg='🎯 Отлично! Точно оптимальный угол '+S.tiltAngle+'° — КПД 100%.';bg='0A1F0A';border='22C55E';}
+  else if(diff<=15){msg='👍 Хорошо! '+S.tiltAngle+'° близко к оптимуму '+wx.optAngle+'°. КПД угла: '+(mult*100).toFixed(1)+'%.';bg='1A1500';border='F59E0B';}
+  else{msg='💡 '+S.tiltAngle+'° не оптимально. При "'+S.todayWx+'" лучше '+wx.optAngle+'°. КПД угла: '+(mult*100).toFixed(1)+'% вместо 100%.';bg='1A0A0A';border='EF4444';}
+  resultEl.textContent=msg;resultEl.style.background='#'+bg;resultEl.style.border='1px solid #'+border;resultEl.style.color='#F1F5F9';
+  buildAngleGridPhase2();
+}
+function buildAngleGridPhase2(){
+  const grid=$('angle-grid2');if(!grid||!S.todayWx)return;grid.innerHTML='';
+  const optAngle=WX[S.todayWx].optAngle;
+  TILT_OPTS.forEach(angle=>{
+    const mult=Math.max(0.35,Math.cos((angle-optAngle)*Math.PI/180));
+    const pct=(mult*100).toFixed(1);
+    const isOpt=angle===optAngle,isSel=angle===S.tiltAngle;
+    const btn=document.createElement('button');
+    btn.className='angle-btn'+(isOpt&&isSel?' angle-optimal angle-selected':isOpt?' angle-optimal':isSel?' angle-selected':'');
+    btn.disabled=true;btn.style.cursor='default';
+    btn.innerHTML=`<span class="angle-deg">${angle}°</span>
+      <span class="angle-pct ${mult>=0.85?'v-m':mult>=0.65?'v-a':'v-r'}">${pct}%</span>
+      <span class="angle-bar-wrap"><span class="angle-bar-fill" style="width:${pct}%"></span></span>
+      ${isOpt?'<span class="angle-label-opt">★ оптимум</span>':''}
+      ${isSel&&!isOpt?'<span style="font-size:.6rem;color:var(--amber);margin-left:4px">← ваш выбор</span>':''}
+      ${isSel&&isOpt?'<span style="font-size:.6rem;color:var(--green);margin-left:4px">← ваш выбор ✔</span>':''}`;
+    grid.appendChild(btn);
+  });
+}
+function confirmAnglePhase2(){
+  const el=$('angle-overlay');if(el)el.style.display='none';
+  addLog('📐 Угол: '+S.tiltAngle+'°','info');
+  updateTiltDisplay();startTick();updateAll();
+}
+
+function openInfo(type,id){
+  const panel=$('info-panel'),body=$('info-body');if(!panel||!body)return;
+  let title='',html='';
+  function pc(pd){
+    if(!pd.pros&&!pd.cons)return'';
+    return`<div class="ip-pros-cons">${pd.pros?'<b class="pros">✔ Плюсы</b>'+pd.pros.map(p=>`<div class="pros">✔ ${p}</div>`).join(''):''}${pd.cons?'<b class="cons">✖ Минусы</b>'+pd.cons.map(c=>`<div class="cons">✖ ${c}</div>`).join(''):''}</div>`;
+  }
+  if(type==='panel'&&PANELS_D[id]){
+    const pd=PANELS_D[id];title=pd.icon+' '+pd.name;
+    html=`<div class="ip-en dim">${pd.nameEn}</div>
+      <table class="ip-stat"><tr><td>Цена</td><td class="v-a">${fmt(pd.price)}</td></tr>
+      <tr><td>Мощность</td><td class="v-m">${pd.power} кВт⋅ч/сут</td></tr>
+      <tr><td>Обслуживание</td><td class="v-r">${fmt(pd.maint)}/сут</td></tr>
+      <tr><td>Темп. коэф.</td><td>−${(pd.tempCoef*100).toFixed(2)}%/°C</td></tr>
+      ${pd.autoTilt?'<tr><td>Трекер</td><td class="v-m">Авто-угол ✔</td></tr>':''}
+      ${pd.cloudBonus?`<tr><td>Облачный бонус</td><td class="v-m">+${pd.cloudBonus*100}%</td></tr>`:''}</table>
+      <p class="ip-desc">${pd.desc}</p>${pc(pd)}`;
+  }else if(type==='batt'&&BATTS_D[id]){
+    const bd=BATTS_D[id];title='🔋 '+bd.name;
+    html=`<div class="ip-en dim">${bd.nameEn}</div>
+      <table class="ip-stat"><tr><td>Цена</td><td class="v-a">${fmt(bd.price)}</td></tr>
+      <tr><td>Ёмкость</td><td class="v-m">${bd.cap} кВт⋅ч</td></tr>
+      <tr><td>Обслуживание</td><td class="v-r">${fmt(bd.maint)}/сут</td></tr></table>
+      <p class="ip-desc">${bd.desc}</p>${pc(bd)}`;
+  }else if(type==='upgrade'&&UPGRADES_D[id]){
+    const ud=UPGRADES_D[id];const icons={inverter:'⚡',clean:'🧹',service:'🔧'};
+    title=(icons[id]||'⚙')+' '+ud.name;
+    html=`<div class="ip-en dim">${ud.nameEn||''}</div>
+      <table class="ip-stat"><tr><td>Цена</td><td class="v-a">${fmt(ud.price)}</td></tr>
+      <tr><td>Эффект</td><td class="v-m">${ud.effect}</td></tr></table>
+      <p class="ip-desc">${ud.desc}</p>${pc(ud)}`;
+  }
+  _set('info-title',title);body.innerHTML=html;panel.classList.add('info-open');
+}
+function closeInfo(){const p=$('info-panel');if(p)p.classList.remove('info-open')}
+
+// Лаборатория и Фотоэффект
+function showLab(){$('lab-overlay').style.display='flex';updateLab()}
+function showLabFromMenu(){$('lab-overlay').style.display='flex';updateLab()}
+function closeLab(){$('lab-overlay').style.display='none'}
+function updateLab(){
+  const angle=parseInt($('lab-angle').value);
+  const optAngle=parseInt($('lab-optangle').value);
+  const cloud=parseInt($('lab-cloud').value)/100;
+  const temp=parseInt($('lab-temp').value);
+  _set('lab-angle-val',angle+'°');_set('lab-optangle-val',optAngle+'°');
+  _set('lab-cloud-val',Math.round(cloud*100)+'%');_set('lab-temp-val',temp+'°C');
+  const tiltMult=Math.max(0.35,Math.cos((angle-optAngle)*Math.PI/180));
+  const wxMult=1-cloud*0.65;
+  const tempPenalty=Math.max(0,(temp-25)*0.004);
+  const totalEff=tiltMult*wxMult*(1-tempPenalty);
+  const power=Math.round(220*totalEff);
+  const res=$('lab-result');
+  if(res){res.innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:.75rem">
+      <div>Угол: <b class="${tiltMult>=0.85?'v-m':tiltMult>=0.65?'v-a':'v-r'}">${(tiltMult*100).toFixed(1)}%</b></div>
+      <div>Погода: <b class="v-a">${(wxMult*100).toFixed(0)}%</b></div>
+      <div>Температура: <b class="${tempPenalty>0?'v-r':'v-m'}">−${(tempPenalty*100).toFixed(1)}%</b></div>
+      <div>Итого: <b class="${totalEff>=0.7?'v-m':totalEff>=0.4?'v-a':'v-r'}">${(totalEff*100).toFixed(1)}%</b></div>
+    </div>
+    <div style="margin-top:6px;font-size:.78rem">Мощность моно-панели: <b class="v-m">${power} кВт⋅ч/сут</b> (из 220 базовых)</div>`
+  }
+  drawLabChart(angle,optAngle,wxMult,tempPenalty);
+  // Сравнение типов панелей
+  const cmp=$('lab-compare');
+  if(cmp){
+    const panelTypes=[
+      {key:'poly',label:'⬛ Поли-Si',base:150,tempCoef:0.004,cloudBonus:0,autoTilt:false},
+      {key:'mono',label:'◆ Моно-Si',base:220,tempCoef:0.0045,cloudBonus:0,autoTilt:false},
+      {key:'thin',label:'▬ Тонко-пл.',base:175,tempCoef:0.0025,cloudBonus:0.15,autoTilt:false},
+      {key:'track',label:'⊕ Трекер',base:285,tempCoef:0.004,cloudBonus:0,autoTilt:true},
+    ];
+    const cloudBonus=cloud>0.3;
+    const powers=panelTypes.map(pt=>{
+      const tilt=pt.autoTilt?1.0:tiltMult;
+      const cloudMult=pt.cloudBonus&&cloudBonus?1+pt.cloudBonus:1.0;
+      const tpCo=Math.max(0,(temp-25)*pt.tempCoef);
+      return Math.round(pt.base*tilt*wxMult*cloudMult*(1-tpCo));
+    });
+    const maxPwr=Math.max(...powers);
+    cmp.innerHTML=panelTypes.map((pt,i)=>{
+      const isBest=powers[i]===maxPwr;
+      return`<div class="lab-cmp-card${isBest?' best-card':''}">
+        <div class="lab-cmp-name">${pt.label}</div>
+        <div class="lab-cmp-val">${powers[i]}<span style="font-size:.55rem"> кВт⋅ч</span></div>
+        <div class="lab-cmp-bar"><div class="lab-cmp-fill" style="width:${Math.round(powers[i]/maxPwr*100)}%;background:${isBest?'var(--green)':'var(--blue)'}"></div></div>
+        ${isBest?'<div style="font-size:.55rem;color:var(--green);margin-top:2px">★ лучший</div>':''}
+      </div>`;
+    }).join('');
+  }
+}
+function drawLabChart(selAngle,optAngle,wxMult,tempPenalty){
+  const canvas=$('lab-chart');if(!canvas)return;
+  const W=canvas.offsetWidth||480,H=70;canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const angles=Array.from({length:91},(_,i)=>i);
+  const vals=angles.map(a=>Math.max(0.35,Math.cos((a-optAngle)*Math.PI/180))*wxMult*(1-tempPenalty)*220);
+  const mx=Math.max(...vals);
+  ctx.strokeStyle='#3b82f6';ctx.lineWidth=1.5;ctx.beginPath();
+  vals.forEach((v,i)=>{const x=i/90*W,y=H-4-v/mx*(H-8);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});
+  ctx.stroke();
+  const sx=selAngle/90*W,sv=vals[selAngle],sy=H-4-sv/mx*(H-8);
+  ctx.strokeStyle='#f59e0b';ctx.lineWidth=1;ctx.setLineDash([2,2]);
+  ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,H);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(sx,sy,4,0,Math.PI*2);ctx.fill();
+  const ox=optAngle/90*W;
+  ctx.strokeStyle='#22c55e';ctx.lineWidth=1;ctx.setLineDash([2,2]);
+  ctx.beginPath();ctx.moveTo(ox,0);ctx.lineTo(ox,H);ctx.stroke();
+  ctx.setLineDash([]);
+}
+let _peTimer=null,_peStage=0;
+function showPhotoEffect(){
+  $('photoeffect-overlay').style.display='flex';
+  _peStage=0;clearInterval(_peTimer);
+  _peTimer=setInterval(()=>{
+    for(let i=0;i<5;i++){const el=$('pe-'+i);if(el)el.classList.remove('active-stage')}
+    const el=$('pe-'+_peStage);if(el)el.classList.add('active-stage');
+    _peStage=(_peStage+1)%5;
+  },1200);
+}
+function closePhotoEffect(){$('photoeffect-overlay').style.display='none';clearInterval(_peTimer)}
+
+function getRank(money){let r=RANKS[0];for(const x of RANKS){if(money>=x.min)r=x}return r}
+function endGame(){
+  stopTick();
+  const rank=getRank(S.money);
+  _set('end-money',fmt(S.money));_set('end-rank',rank.rank);_set('end-stars','⭐'.repeat(rank.stars));
+  _set('end-correct',S.totalCorrect);_set('end-streak',S.maxStreak);
+  _set('end-degrade',(S.degradePct*100).toFixed(1)+'%');
+  // Update the quiz count label to reflect actual rounds played
+  const correctEl=$('end-correct');if(correctEl&&correctEl.parentNode){
+    const txt=correctEl.parentNode.textContent;
+    const span=correctEl.parentNode.querySelector('span');
+  }
+  // Dynamically update "X/N" label
+  const qdiv=document.querySelector('[id="end-correct"]');
+  if(qdiv){const par=qdiv.closest('div');if(par)par.innerHTML=par.innerHTML.replace('/10','/'+(S.totalDays||10))}
+  const co2=Math.round(S.totalEnergy*0.5);
+  const trees=Math.round(co2/22);
+  _set('end-co2',co2+' кг');
+  _set('end-trees','🌳 '+trees);
+  _set('end-totalenergy',Math.round(S.totalEnergy)+' кВт⋅ч');
+  const achEl=$('end-achs');
+  if(achEl){achEl.innerHTML=ACHIEVEMENTS.map(a=>`<span class="ach-badge${S.unlockedAchs.has(a.id)?' earned':''}">${a.icon} ${a.name}</span>`).join('')}
+  let rows='';S.history.forEach(h=>{
+    const pc=h.profit>=0?'v-m':'v-r';
+    rows+=`<tr><td>${h.day}</td><td>${WX[h.wx].icon} ${h.wx}</td><td>${Math.round(h.energy)} кВт⋅ч</td><td class="v-m">${fmt(h.income)}</td><td class="v-r">−${fmt(h.maint)}</td><td class="${pc}">${fmt(h.profit)}</td></tr>`;
+  });
+  $('end-history').innerHTML=rows;
+  loadRecordsInto('end-records');showScreen('end');
+}
+function saveRecord(){
+  const name=prompt('Введите имя:','Игрок');if(!name)return;
+  const rank=getRank(S.money);
+  const records=JSON.parse(localStorage.getItem('sfRecords')||'[]');
+  records.push({name,money:S.money,rank:rank.rank,date:new Date().toLocaleDateString('ru')});
+  records.sort((a,b)=>b.money-a.money);records.splice(10);
+  localStorage.setItem('sfRecords',JSON.stringify(records));
+  loadRecordsInto('end-records');notif('💾 Сохранено!','good');
+}
+function loadRecords(){loadRecordsInto('records-body')}
+function loadRecordsInto(id){
+  const records=JSON.parse(localStorage.getItem('sfRecords')||'[]');
+  const tbody=$(id);if(!tbody)return;
+  if(!records.length){tbody.innerHTML='<tr><td colspan="5" style="color:var(--dim);text-align:center">Пока нет рекордов</td></tr>';return}
+  tbody.innerHTML=records.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td><td class="v-m">${fmt(r.money)}</td><td class="v-a">${r.rank}</td><td class="dim">${r.date||''}</td></tr>`).join('');
+}
+
+// ИНИЦИАЛИЗАЦИЯ
+window.addEventListener('DOMContentLoaded', () => {
+  initBuildMapEvents();
+  showMenu();
+});
+</script>
+
+<div class="mobile-bar">
+<button class="mobile-btn" onclick="document.getElementById('shop-panels').scrollIntoView({behavior:'smooth'})"><span>⚡</span>панели</button>
+<button class="mobile-btn" onclick="document.getElementById('batt-list').scrollIntoView({behavior:'smooth'})"><span>🔋</span>батареи</button>
+<button class="mobile-btn" onclick="document.getElementById('shop-upgrades').scrollIntoView({behavior:'smooth'})"><span>⚙</span>апгрейды</button>
+<button class="mobile-btn" onclick="document.getElementById('eff-break').scrollIntoView({behavior:'smooth'})"><span>📊</span>стат</button>
+</div>
+
+</body>
+</html>
